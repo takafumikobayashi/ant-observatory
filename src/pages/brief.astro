@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import EmptyState from '../components/EmptyState.astro';
+import SourceLinks from '../components/SourceLinks.astro';
+import { briefs, resolveSources } from '../lib/data';
+import { fmtDate } from '../lib/format';
+---
+<Base title="Daily Brief" description="AIによる日次の株価変動の背景整理">
+  <PageHeader eyebrow="07 · Daily Brief" title="AI日次レポート" lead="日次の株価変動を「市場全体」「AIセクター」「Anthropic固有」に分けて整理し、関連ニュースと変動要因の候補をAIがまとめます。事実（出典付き）とAIによる解釈を明確に分け、因果関係を断定しません。" />
+  <section class="section">
+    {briefs.length === 0 ? (
+      <EmptyState title="日次レポートはまだありません" body="Phase 3で実装予定です。レポートは下記の構成で生成・蓄積します。" />
+    ) : briefs.map((b) => (
+      <article class="panel brief">
+        <h3>{fmtDate(b.date)}</h3>
+        <h4>事実</h4>
+        <ol>{b.facts.map((f) => <li>{f.text} <SourceLinks sources={resolveSources(f.sourceIds)} /></li>)}</ol>
+        <h4>AIによる解釈（候補）</h4>
+        <ul>{b.interpretations.map((i) => <li>{i.text} <span class="muted">（確度: {i.confidence}）</span></li>)}</ul>
+        <p class="muted small">{b.disclaimer} · 生成 {b.generatedAt}{b.model && ` · ${b.model}`}</p>
+      </article>
+    ))}
+  </section>
+  <section class="section grid grid-3">
+    <div class="panel"><h3>1. 事実</h3><p class="small">ANT・セクター・市場指数の騰落率、出来高、当日の公式発表・報道。各項目に出典URLを付与。</p></div>
+    <div class="panel"><h3>2. 比較</h3><p class="small">市場全体（NDX/SPX）、AIセクター（比較ユニバース）、ANT固有の動きに分解して並べる。</p></div>
+    <div class="panel"><h3>3. 解釈（AI）</h3><p class="small">変動要因の「候補」と確度を列挙。根拠とした事実の番号を参照し、断定表現を使わない。</p></div>
+  </section>
+</Base>
+<style>.small { font-size: 0.84rem; color: var(--ink-2); } .brief h4 { font-size: 0.82rem; color: var(--muted); margin: 12px 0 4px; }</style>

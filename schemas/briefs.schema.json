@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/briefs.schema.json",
+  "title": "Daily briefs",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "briefs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "briefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "date",
+          "generatedAt",
+          "facts",
+          "interpretations",
+          "disclaimer"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "$ref": "common.schema.json#/$defs/date"
+          },
+          "generatedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          },
+          "model": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "sourceIds"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "sourceIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          "interpretations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "confidence",
+                "basedOn"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ]
+                },
+                "basedOn": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

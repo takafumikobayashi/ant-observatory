@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PlannedMetrics from '../components/PlannedMetrics.astro';
+import KindBadge from '../components/KindBadge.astro';
+import SourceLinks from '../components/SourceLinks.astro';
+import { company, resolveSources, shareStructure } from '../lib/data';
+import { fmtInt } from '../lib/format';
+const L = company.listing;
+const rows: [string, string][] = [
+  ['ticker', 'ティッカー'], ['exchange', '上場市場'], ['shareClass', '上場株式クラス'], ['pricingDate', '価格決定日'], ['firstTradingDate', '取引開始日'], ['closingDate', 'クロージング日'],
+  ['marketedPriceRange', '想定価格帯（ロードショー時）'], ['ipoPrice', '公開価格'], ['sharesOfferedBase', '募集・売出株式数（当初）'], ['overallotmentShares', '追加株式オプション'],
+  ['sharesSoldTotal', '売出株式数合計（オプション行使込み）'], ['grossProceedsIpo', 'IPO総額'], ['concurrentPrivatePlacement', '同時私募'], ['leadBookRunners', '主幹事'], ['lockupExpiry', 'ロックアップ解除'],
+];
+const show = (v: unknown, unit?: string) => (v === null ? '未確認' : typeof v === 'number' ? `${fmtInt(v)}${unit ? ` ${unit}` : ''}` : `${v}${unit ? ` ${unit}` : ''}`);
+---
+<Base title="Share Structure" description="Anthropic IPOの条件・株式数・ロックアップ・需給">
+  <PageHeader eyebrow="06 · Share Structure" title="株式需給分析" lead="IPO条件、発行済株式数、ロックアップ解除、経営陣・大株主の売買を観測します。情報源は公式IRとSEC EDGARに限定します。" />
+  <section class="section panel">
+    <h3>IPO条件 <span class="muted small">{company.legalName}</span></h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>項目</th><th>内容</th><th>区分</th><th>備考・出典</th></tr></thead>
+        <tbody>
+          {rows.map(([k, label]) => {
+            const f = L[k];
+            return (
+              <tr>
+                <td>{label}</td>
+                <td class="mono">{show(f.value, f.unit)}</td>
+                <td><KindBadge kind={f.value === null ? 'missing' : f.valueKind} /></td>
+                <td class="small">{f.note && <div>{f.note}</div>}<SourceLinks sources={resolveSources(f.sources)} /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="section">
+    <div class="section-head"><h2>観測予定の指標</h2></div>
+    <div class="panel"><PlannedMetrics file={shareStructure} /></div>
+  </section>
+</Base>
+<style>.small { font-size: 0.78rem; } td :global(.sources a) { color: var(--muted); }</style>

@@ -1,0 +1,15 @@
+---
+interface Props { eyebrow: string; title: string; lead?: string }
+const { eyebrow, title, lead } = Astro.props;
+---
+<header class="page-header">
+  <div class="eyebrow">{eyebrow}</div>
+  <h1>{title}</h1>
+  {lead && <p class="lead">{lead}</p>}
+  <slot />
+</header>
+<style>
+  .page-header { padding: 36px 0 8px; max-width: 820px; }
+  h1 { font-size: clamp(1.5rem, 3.2vw, 2.1rem); margin: 6px 0 10px; }
+  .lead { color: var(--ink-2); font-size: 0.98rem; }
+</style>

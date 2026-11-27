@@ -1,0 +1,80 @@
+# Daily data collection after the US market close.
+# collect → validate → test → check → build → commit public data back to the repo.
+#
+# Setup (GitHub repository settings, nothing here is secret):
+#   - Variables: PRICE_PROVIDER (none | alphavantage). Default: none (prices skipped).
+#   - Secrets:   ALPHAVANTAGE_API_KEY (only if PRICE_PROVIDER=alphavantage).
+# Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
+# between runs in the Actions cache only, and used for the build.
+# Deployment is intentionally not part of this workflow yet.
+name: Daily collect
+
+on:
+  schedule:
+    # 22:30 UTC Mon–Fri: after the US close in both EST (21:00 UTC) and EDT (20:00 UTC).
+    # = 07:30 JST the next morning. GitHub may start scheduled runs late under load.
+    - cron: '30 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore price data (Actions cache, not committed)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/prices
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Collect
+        env:
+          PRICE_PROVIDER: ${{ vars.PRICE_PROVIDER || 'none' }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+        run: npm run collect
+
+      - run: npm run validate
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+
+      - name: Save price data
+        uses: actions/cache/save@v4
+        with:
+          path: data/prices
+          key: prices-${{ github.run_id }}
+
+      - name: Commit public data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/metrics
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            exit 0
+          fi
+          git commit -m "data: daily collection $(date -u +%F)"
+          git push
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7

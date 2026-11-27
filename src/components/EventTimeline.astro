@@ -1,0 +1,102 @@
+---
+import { eventsWithReturns, universe, firstTradingDate } from '../lib/data';
+import { t } from '../i18n/ja';
+import { fmtDate, fmtPct, signClass } from '../lib/format';
+import KindBadge from './KindBadge.astro';
+import SourceLinks from './SourceLinks.astro';
+import type { EventCategory } from '../lib/types';
+
+interface Props { limit?: number; showReturns?: boolean; filterable?: boolean }
+const { limit, showReturns = true, filterable = false } = Astro.props;
+const all = eventsWithReturns();
+const list = limit ? all.slice(0, limit) : all;
+const cats = [...new Set(all.map((e) => e.category))] as EventCategory[];
+const nameOf = (id: string) => universe.find((u) => u.id === id)?.id ?? id;
+---
+<div class="timeline-wrap" data-timeline>
+  {filterable && (
+    <div class="controls tl-filter" role="group" aria-label="イベント分類で絞り込み">
+      <button type="button" class="btn" aria-pressed="true" data-tl-cat="all">すべて</button>
+      {(Object.keys(t.eventCategory) as EventCategory[]).map((c) => (
+        <button type="button" class="btn" aria-pressed="false" data-tl-cat={c} disabled={!cats.includes(c)} title={cats.includes(c) ? '' : '登録イベントなし'}>
+          {t.eventCategory[c]}
+        </button>
+      ))}
+    </div>
+  )}
+  <ol class="timeline">
+    {list.map((e) => (
+      <li class={`ev imp-${e.importance}`} data-cat={e.category}>
+        <div class="ev-date mono">{fmtDate(e.date)}</div>
+        <div class="ev-body">
+          <div class="ev-meta">
+            <span class="chip accent">{t.eventCategory[e.category]}</span>
+            {e.instruments.map((i) => <span class="chip mono">{nameOf(i)}</span>)}
+            <KindBadge kind={e.valueKind} />
+          </div>
+          <h3>{e.title}</h3>
+          <p>{e.summary}</p>
+          {showReturns && (
+            <div class="ev-returns">
+              {e.computed ? (
+                <div class="table-wrap">
+                  <table class="data compact">
+                    <thead><tr><th></th>{e.computed.map((c) => <th class="num">{c.horizon}営業日</th>)}</tr></thead>
+                    <tbody>
+                      <tr><th>騰落率</th>{e.computed.map((c) => <td class={`num mono ${signClass(c.raw)}`}>{c.raw === null ? '未到来' : fmtPct(c.raw)}</td>)}</tr>
+                      <tr><th>超過（対NDX）</th>{e.computed.map((c) => <td class={`num mono ${signClass(c.excess)}`}>{fmtPct(c.excess)}</td>)}</tr>
+                    </tbody>
+                  </table>
+                  <div class="muted small">基準日 {e.baseDate}</div>
+                </div>
+              ) : (
+                <span class="muted small">イベント後リターン：{e.date < firstTradingDate ? '上場前のイベントのため対象外' : '株価データ未取得のため未計算'}</span>
+              )}
+            </div>
+          )}
+          <div class="ev-src small"><SourceLinks sources={e.resolvedSources} /></div>
+        </div>
+      </li>
+    ))}
+  </ol>
+</div>
+{filterable && (
+  <script>
+    document.querySelectorAll<HTMLElement>('[data-timeline]').forEach((root) => {
+      const btns = root.querySelectorAll<HTMLButtonElement>('[data-tl-cat]');
+      btns.forEach((b) =>
+        b.addEventListener('click', () => {
+          const c = b.dataset.tlCat!;
+          btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          root.querySelectorAll<HTMLElement>('li.ev').forEach((li) => (li.hidden = c !== 'all' && li.dataset.cat !== c));
+        }),
+      );
+    });
+  </script>
+)}
+<style>
+  .tl-filter { margin-bottom: 16px; }
+  .tl-filter .btn:disabled { opacity: 0.45; cursor: default; }
+  .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+  .timeline::before { content: ''; position: absolute; left: 132px; top: 6px; bottom: 6px; width: 1px; background: var(--rule-strong); }
+  .ev { display: grid; grid-template-columns: 120px 1fr; gap: 24px; padding: 0 0 22px; position: relative; }
+  .ev::before { content: ''; position: absolute; left: 128px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2px solid var(--rule-strong); }
+  .ev.imp-3::before { border-color: var(--accent); background: var(--accent); }
+  .ev.imp-2::before { border-color: var(--accent); }
+  .ev-date { font-size: 0.78rem; color: var(--muted); padding-top: 2px; text-align: right; }
+  .ev-body { padding-left: 8px; min-width: 0; }
+  .ev-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+  .ev h3 { font-size: 0.98rem; margin: 4px 0 4px; }
+  .ev p { font-size: 0.86rem; color: var(--ink-2); margin-bottom: 6px; }
+  .small { font-size: 0.74rem; }
+  .ev-src :global(a) { color: var(--muted); }
+  .ev-returns { margin: 6px 0; }
+  table.compact th, table.compact td { padding: 4px 8px; font-size: 0.78rem; }
+  @media (max-width: 640px) {
+    .timeline::before { left: 4px; }
+    .ev { grid-template-columns: 1fr; gap: 2px; padding-left: 22px; }
+    .ev::before { left: 0; }
+    .ev-date { text-align: left; }
+    .ev-body { padding-left: 0; }
+  }
+</style>

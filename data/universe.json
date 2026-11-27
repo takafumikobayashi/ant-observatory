@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "benchmarkId": "NDX",
+  "instruments": [
+    {
+      "id": "ANT",
+      "name": "Anthropic",
+      "nameJa": "Anthropic",
+      "tradingViewSymbol": "NASDAQ:ANT",
+      "dataSymbol": "ANT",
+      "primaryCategory": "subject",
+      "categories": [
+        "subject",
+        "ai-application"
+      ]
+    },
+    {
+      "id": "NVDA",
+      "name": "NVIDIA",
+      "nameJa": "エヌビディア",
+      "tradingViewSymbol": "NASDAQ:NVDA",
+      "dataSymbol": "NVDA",
+      "primaryCategory": "semiconductor",
+      "categories": [
+        "semiconductor",
+        "ai-infrastructure"
+      ],
+      "relations": [
+        {
+          "label": "Anthropic IPOの同時私募（Class N普通株）引受先",
+          "sourceIds": [
+            "anthropic-ipo-close"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AMD",
+      "name": "Advanced Micro Devices",
+      "nameJa": "AMD",
+      "tradingViewSymbol": "NASDAQ:AMD",
+      "dataSymbol": "AMD",
+      "primaryCategory": "semiconductor",
+      "categories": [
+        "semiconductor",
+        "ai-infrastructure"
+      ],
+      "relations": [
+        {
+          "label": "Anthropic IPOの同時私募（Class N普通株）引受先",
+          "sourceIds": [
+            "anthropic-ipo-close"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AVGO",
+      "name": "Broadcom",
+      "nameJa": "ブロードコム",
+      "tradingViewSymbol": "NASDAQ:AVGO",
+      "dataSymbol": "AVGO",
+      "primaryCategory": "semiconductor",
+      "categories": [
+        "semiconductor",
+        "ai-infrastructure"
+      ],
+      "relations": [
+        {
+          "label": "Anthropic IPOの同時私募（Class N普通株）引受先",
+          "sourceIds": [
+            "anthropic-ipo-close"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MSFT",
+      "name": "Microsoft",
+      "nameJa": "マイクロソフト",
+      "tradingViewSymbol": "NASDAQ:MSFT",
+      "dataSymbol": "MSFT",
+      "primaryCategory": "cloud",
+      "categories": [
+        "cloud",
+        "competitor",
+        "ai-application"
+      ],
+      "relations": [
+        {
+          "label": "Anthropic IPOの同時私募（Class N普通株）引受先",
+          "sourceIds": [
+            "anthropic-ipo-close"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GOOGL",
+      "name": "Alphabet (Class A)",
+      "nameJa": "アルファベット",
+      "tradingViewSymbol": "NASDAQ:GOOGL",
+      "dataSymbol": "GOOGL",
+      "primaryCategory": "competitor",
+      "categories": [
+        "competitor",
+        "cloud",
+        "semiconductor"
+      ],
+      "relations": [
+        {
+          "label": "Anthropic IPOの同時私募（Class N普通株）引受先（Google LLCとして）",
+          "sourceIds": [
+            "anthropic-ipo-close"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AMZN",
+      "name": "Amazon",
+      "nameJa": "アマゾン",
+      "tradingViewSymbol": "NASDAQ:AMZN",
+      "dataSymbol": "AMZN",
+      "primaryCategory": "cloud",
+      "categories": [
+        "cloud",
+        "ai-infrastructure"
+      ]
+    },
+    {
+      "id": "META",
+      "name": "Meta Platforms",
+      "nameJa": "メタ",
+      "tradingViewSymbol": "NASDAQ:META",
+      "dataSymbol": "META",
+      "primaryCategory": "competitor",
+      "categories": [
+        "competitor",
+        "ai-application"
+      ]
+    },
+    {
+      "id": "ORCL",
+      "name": "Oracle",
+      "nameJa": "オラクル",
+      "tradingViewSymbol": "NYSE:ORCL",
+      "dataSymbol": "ORCL",
+      "primaryCategory": "cloud",
+      "categories": [
+        "cloud",
+        "ai-infrastructure"
+      ]
+    },
+    {
+      "id": "CRWV",
+      "name": "CoreWeave",
+      "nameJa": "コアウィーブ",
+      "tradingViewSymbol": "NASDAQ:CRWV",
+      "dataSymbol": "CRWV",
+      "primaryCategory": "ai-infrastructure",
+      "categories": [
+        "ai-infrastructure",
+        "cloud"
+      ]
+    },
+    {
+      "id": "PLTR",
+      "name": "Palantir",
+      "nameJa": "パランティア",
+      "tradingViewSymbol": "NASDAQ:PLTR",
+      "dataSymbol": "PLTR",
+      "primaryCategory": "ai-application",
+      "categories": [
+        "ai-application"
+      ]
+    },
+    {
+      "id": "CRM",
+      "name": "Salesforce",
+      "nameJa": "セールスフォース",
+      "tradingViewSymbol": "NYSE:CRM",
+      "dataSymbol": "CRM",
+      "primaryCategory": "ai-application",
+      "categories": [
+        "ai-application"
+      ]
+    },
+    {
+      "id": "SPX",
+      "name": "S&P 500",
+      "nameJa": "S&P 500",
+      "tradingViewSymbol": "SP:SPX",
+      "dataSymbol": "SPY",
+      "primaryCategory": "index",
+      "categories": [
+        "index"
+      ],
+      "dataSymbolNote": "分析用データはETF（SPY）を代理指標として使用。指数そのものとは配当・経費率分だけ乖離する。"
+    },
+    {
+      "id": "NDX",
+      "name": "NASDAQ-100",
+      "nameJa": "NASDAQ-100",
+      "tradingViewSymbol": "NASDAQ:NDX",
+      "dataSymbol": "QQQ",
+      "primaryCategory": "index",
+      "categories": [
+        "index"
+      ],
+      "dataSymbolNote": "分析用データはETF（QQQ）を代理指標として使用。"
+    },
+    {
+      "id": "VIX",
+      "name": "CBOE Volatility Index",
+      "nameJa": "VIX指数",
+      "tradingViewSymbol": "CBOE:VIX",
+      "dataSymbol": "VIX",
+      "primaryCategory": "volatility",
+      "categories": [
+        "volatility"
+      ],
+      "dataSymbolNote": "指数値。騰落率ではなく水準として扱う。"
+    },
+    {
+      "id": "USDJPY",
+      "name": "USD/JPY",
+      "nameJa": "ドル円",
+      "tradingViewSymbol": "FX:USDJPY",
+      "dataSymbol": "USDJPY",
+      "primaryCategory": "fx",
+      "categories": [
+        "fx"
+      ],
+      "dataSymbolNote": "為替レート（1ドルあたり円）。"
+    }
+  ]
+}

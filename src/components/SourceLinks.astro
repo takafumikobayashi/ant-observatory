@@ -1,0 +1,13 @@
+---
+import type { SourceRef } from '../lib/types';
+interface Props { sources: SourceRef[]; label?: string }
+const { sources, label = '出典' } = Astro.props;
+---
+{sources.length > 0 && (
+  <span class="sources">
+    {label}：
+    {sources.map((s, i) => (
+      <>{i > 0 && ' / '}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.publisher}{s.publishedAt ? `（${s.publishedAt}）` : ''}</a></>
+    ))}
+  </span>
+)}

@@ -1,0 +1,120 @@
+---
+import Base from '../layouts/Base.astro';
+import Stat from '../components/Stat.astro';
+import TradingViewChart from '../components/TradingViewChart.astro';
+import RelativePerformance from '../components/RelativePerformance.astro';
+import EventTimeline from '../components/EventTimeline.astro';
+import KindBadge from '../components/KindBadge.astro';
+import { company, resolveSources, subjectSnapshot, ipoPrice, technology, fundamentals, briefs, pricedIds, universe } from '../lib/data';
+import { fmtDate, fmtPct, fmtUsd, fmtInt, signClass } from '../lib/format';
+import { t } from '../i18n/ja';
+
+const L = company.listing;
+const snap = subjectSnapshot();
+const src = (k: string) => resolveSources(L[k].sources);
+const priced = pricedIds().length;
+
+const modules = [
+  { href: '/market/', en: 'Market', ja: '市場・株価', desc: '相対パフォーマンス、ドローダウン、相関、出来高異常', status: priced ? `${priced}/${universe.length} 銘柄の株価データ` : '株価データ未取得（TradingView表示のみ）', ready: priced > 0 },
+  { href: '/events/', en: 'Events', ja: 'イベント', desc: 'AI関連イベントと株価の時系列比較', status: 'IPO関連の公式イベントを登録済み', ready: true },
+  { href: '/technology/', en: 'Technology', ja: '技術・普及', desc: 'npm、検索動向、モデル利用動向など普及の代理指標', status: technology.series.length ? `${technology.series.length} 指標を収集中（npm）· ${technology.planned.length} 指標を計画中` : `${technology.planned.length} 指標を計画中`, ready: technology.series.length > 0 },
+  { href: '/fundamentals/', en: 'Fundamentals', ja: '企業成長', desc: '売上・利益率・キャッシュフロー・バリュエーション', status: `${fundamentals.series.length} 指標を収集中 · ${fundamentals.planned.length} 指標を計画中`, ready: fundamentals.series.length > 0 },
+  { href: '/share-structure/', en: 'Share Structure', ja: '株式需給', desc: 'IPO条件、株式数、ロックアップ、インサイダー売買', status: 'IPO条件（公式）登録済み', ready: true },
+  { href: '/brief/', en: 'Daily Brief', ja: '日次レポート', desc: '事実とAIによる解釈を分けた日次の背景整理', status: briefs.length ? `${briefs.length} 件` : 'Phase 3で実装予定', ready: briefs.length > 0 },
+];
+---
+
+<Base>
+  <section class="hero">
+    <div class="eyebrow">Independent observatory · NASDAQ:ANT</div>
+    <h1>株価のその先にある、<br class="br-sm" />AI企業の成長を観測する。</h1>
+    <p class="lead">
+      市場評価・技術の進化・事業の成長は一致しているのか、乖離しているのか。Anthropicの株価を起点に、AI業界・競合・普及指標・財務・株式需給を同じ時間軸で観測します。
+      <span class="muted">株価予測や投資推奨は目的としません。</span>
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>上場の基本情報</h2>
+      <span class="muted small">{company.legalName} · SEC CIK <span class="mono">{company.secCik}</span></span>
+    </div>
+    <div class="grid grid-4">
+      <Stat label="公開価格（IPO価格）" value={fmtUsd(ipoPrice)} sub={`想定価格帯 $${L.marketedPriceRange.value} を上回って決定`} kind="measured" sources={src('ipoPrice')} />
+      <Stat label="取引開始日" value={fmtDate(L.firstTradingDate.value as string)} sub={`${L.exchange.value} · ${L.ticker.value}`} kind="measured" sources={src('firstTradingDate')} />
+      <Stat label="IPO売出株式数（オプション行使込み）" value={fmtInt(L.sharesSoldTotal.value as number)} sub="Class A普通株" kind="measured" sources={src('sharesSoldTotal')} />
+      <Stat label="IPO総額（概算）" value={`約$${L.grossProceedsIpo.value}bn`} sub="同時私募 約$26.0bn は別" kind="measured" sources={src('grossProceedsIpo')} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>株価 <span class="mono muted">NASDAQ:ANT</span></h2>
+      <span class="muted small">チャート表示：TradingView（分析計算には使用していません）</span>
+    </div>
+    <div class="grid grid-3 chart-row">
+      <div class="span-2"><TradingViewChart symbol={L.tradingViewSymbol} height={440} /></div>
+      <div class="grid side-stats">
+        {snap ? (
+          <>
+            <Stat label={`終値（${snap.lastDate}）`} value={fmtUsd(snap.lastClose)} sub={`前日比 ${fmtPct(snap.dayChange)}`} kind="measured" tone={signClass(snap.dayChange)} />
+            <Stat label="IPO価格からの騰落率" value={fmtPct(snap.sinceIpo)} sub={`公開価格 ${fmtUsd(ipoPrice)} 比`} kind="measured" tone={signClass(snap.sinceIpo)} />
+            <Stat label="上場来高値からのドローダウン" value={fmtPct(snap.drawdown.drawdown)} sub={`終値ベース高値 ${fmtUsd(snap.drawdown.peak)}（${snap.drawdown.peakDate}）`} kind="measured" tone={signClass(snap.drawdown.drawdown)} />
+          </>
+        ) : (
+          <>
+            <Stat label="IPO価格からの騰落率" value={t.empty.prices} sub="分析用株価データの収集後に算出" kind="missing" />
+            <Stat label="上場来高値からのドローダウン" value={t.empty.prices} sub="終値ベースで算出予定" kind="missing" />
+            <Stat label="NASDAQ-100に対する超過リターン" value={t.empty.prices} sub="上場日起点・QQQを代理指標に使用予定" kind="missing" />
+          </>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>相対パフォーマンス（基準日=100）</h2>
+      <a href="/market/" class="small">Marketで詳しく見る →</a>
+    </div>
+    <div class="panel"><RelativePerformance compact height={320} /></div>
+  </section>
+
+  <section class="section grid grid-3">
+    <div class="span-2">
+      <div class="section-head">
+        <h2>最近のイベント</h2>
+        <a href="/events/" class="small">すべてのイベント →</a>
+      </div>
+      <div class="panel"><EventTimeline limit={4} showReturns={false} /></div>
+    </div>
+    <div>
+      <div class="section-head"><h2>観測モジュール</h2></div>
+      <ul class="modules">
+        {modules.map((m) => (
+          <li>
+            <a href={m.href} class="panel module">
+              <div class="module-head"><span><strong>{m.en}</strong> <span class="muted small">{m.ja}</span></span><KindBadge kind={m.ready ? 'measured' : 'missing'} /></div>
+              <div class="small">{m.desc}</div>
+              <div class="small muted mono">{m.status}</div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding: 44px 0 8px; max-width: 860px; }
+  .hero h1 { font-size: clamp(1.6rem, 4vw, 2.5rem); margin: 10px 0 14px; letter-spacing: 0.02em; }
+  .lead { color: var(--ink-2); font-size: 1rem; }
+  .br-sm { display: none; }
+  @media (max-width: 640px) { .br-sm { display: inline; } }
+  .small { font-size: 0.8rem; }
+  .side-stats { grid-template-rows: repeat(3, 1fr); }
+  .modules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .module { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); padding: 12px 14px; transition: border-color 0.15s; }
+  .module:hover { border-color: var(--accent); color: var(--ink); }
+  .module-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+</style>

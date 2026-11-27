@@ -1,0 +1,30 @@
+---
+/** TradingView Market Quotes widget, grouped by category. */
+import { universe } from '../lib/data';
+import { t } from '../i18n/ja';
+import type { Category } from '../lib/types';
+interface Props { height?: number }
+const { height = 520 } = Astro.props;
+const order: Category[] = ['subject', 'semiconductor', 'cloud', 'competitor', 'ai-infrastructure', 'ai-application', 'index', 'volatility', 'fx'];
+const symbolsGroups = order
+  .map((c) => ({ name: t.category[c], symbols: universe.filter((u) => u.primaryCategory === c).map((u) => ({ name: u.tradingViewSymbol, displayName: u.name })) }))
+  .filter((g) => g.symbols.length);
+const config = { width: '100%', height: '100%', symbolsGroups, showSymbolLogo: true, isTransparent: true, colorTheme: 'light', locale: 'ja' };
+---
+<div class="tv-frame" style={`--h:${height}px`} data-tv-quotes data-config={JSON.stringify(config)}>
+  <div class="tv-fallback muted">TradingView相場一覧を読み込み中…</div>
+</div>
+<div class="tv-credit"><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer nofollow">Quotes by TradingView</a></div>
+<script>
+  import { mountTradingView } from '../scripts/tradingview';
+  document.querySelectorAll<HTMLElement>('[data-tv-quotes]').forEach((el) =>
+    mountTradingView(el, 'https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js'),
+  );
+</script>
+<style>
+  .tv-frame { height: var(--h); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--surface); position: relative; }
+  .tv-fallback { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; }
+  .tv-frame :global(.tradingview-widget-container) { position: relative; z-index: 1; height: 100%; }
+  .tv-credit { font-size: 0.7rem; text-align: right; margin-top: 4px; }
+  .tv-credit a { color: var(--muted); }
+</style>

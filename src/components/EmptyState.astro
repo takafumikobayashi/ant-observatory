@@ -1,0 +1,5 @@
+---
+interface Props { title: string; body?: string }
+const { title, body } = Astro.props;
+---
+<div class="empty"><strong>{title}</strong>{body && <span set:html={body.replace(/`([^`]+)`/g, '<code>$1</code>')} />}<slot /></div>

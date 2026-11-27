@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "domain": "fundamentals",
+  "planned": [
+    { "id": "revenue", "label": "売上高", "source": "SEC EDGAR（S-1 / 10-Q / 10-K, XBRL companyfacts）", "status": "planned", "note": "S-1/424B4記載の過去実績を出典付きで登録する。" },
+    { "id": "revenue-growth", "label": "売上高成長率（前年同期比）", "source": "上記から算出", "status": "planned" },
+    { "id": "operating-income", "label": "営業利益", "source": "SEC EDGAR", "status": "planned" },
+    { "id": "gross-margin", "label": "売上総利益率", "source": "SEC EDGAR", "status": "planned" },
+    { "id": "operating-cash-flow", "label": "営業キャッシュフロー / フリーキャッシュフロー", "source": "SEC EDGAR", "status": "planned" },
+    { "id": "capex-infra", "label": "インフラ関連支出（設備投資・コンピュート契約）", "source": "SEC EDGAR", "status": "planned" },
+    { "id": "market-cap", "label": "時価総額", "source": "株価 × 発行済株式数（全クラス）", "status": "planned", "note": "クラス別株式数を424B4/10-Qで確認してから算出する。" },
+    { "id": "psr", "label": "PSR（時価総額 / 直近12ヶ月売上高）", "source": "上記から算出", "status": "planned" }
+  ],
+  "series": []
+}

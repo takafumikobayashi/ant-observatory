@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import TradingViewChart from '../components/TradingViewChart.astro';
+import TradingViewQuotes from '../components/TradingViewQuotes.astro';
+import RelativePerformance from '../components/RelativePerformance.astro';
+import CorrelationMatrix from '../components/CorrelationMatrix.astro';
+import PeerTable from '../components/PeerTable.astro';
+import Stat from '../components/Stat.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { company, subjectSnapshot, ipoPrice } from '../lib/data';
+import { fmtPct, fmtUsd, fmtInt, signClass } from '../lib/format';
+import { t } from '../i18n/ja';
+const snap = subjectSnapshot();
+---
+<Base title="Market" description="Anthropic（NASDAQ:ANT）の株価とAI関連銘柄との相対パフォーマンス分析">
+  <PageHeader eyebrow="01 · Market" title="市場・株価分析" lead="ANTの値動きを、半導体・クラウド・競合・AIアプリケーション銘柄や市場指数と並べて観測します。チャート表示はTradingView、独自計算は別途収集した日次データで行います。" />
+
+  <section class="section">
+    <div class="section-head"><h2>主要指標</h2><span class="muted small">終値ベース・日次</span></div>
+    <div class="grid grid-4">
+      {snap ? (
+        <>
+          <Stat label="IPO価格からの騰落率" value={fmtPct(snap.sinceIpo)} sub={`公開価格 ${fmtUsd(ipoPrice)} → ${fmtUsd(snap.lastClose)}`} kind="measured" tone={signClass(snap.sinceIpo)} />
+          <Stat label="上場来高値からのドローダウン" value={fmtPct(snap.drawdown.drawdown)} sub={`最大DD ${fmtPct(snap.drawdown.maxDrawdown)}`} kind="measured" tone={signClass(snap.drawdown.drawdown)} />
+          <Stat label="NASDAQ-100比 超過リターン（上場来）" value={fmtPct(snap.excessVsBenchmark)} sub="代理指標 QQQ" kind={snap.excessVsBenchmark === null ? 'missing' : 'measured'} tone={signClass(snap.excessVsBenchmark)} />
+          <Stat label="出来高の異常変動（|z|≥2.5）" value={`${snap.volumeAnomalies.length} 日`} sub="過去20営業日の対数出来高に対するzスコア" kind="measured" />
+        </>
+      ) : (
+        ['IPO価格からの騰落率', '上場来高値からのドローダウン', 'NASDAQ-100比 超過リターン', '出来高の異常変動'].map((l) => <Stat label={l} value={t.empty.prices} kind="missing" />)
+      )}
+    </div>
+    {!snap && <p class="muted small" style="margin-top:10px" set:html={t.empty.pricesHint.replace(/`([^`]+)`/g, '<code>$1</code>')} />}
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>株価チャート <span class="mono muted">{company.listing.tradingViewSymbol}</span></h2><span class="muted small">TradingViewウィジェット（比較：NVDA・NDX）</span></div>
+    <TradingViewChart symbol={company.listing.tradingViewSymbol} height={520} compareSymbols={['NASDAQ:NVDA', 'NASDAQ:NDX']} />
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>相対パフォーマンス（基準日=100）</h2><span class="muted small">●はANT関連イベント</span></div>
+    <div class="panel"><RelativePerformance height={420} /></div>
+  </section>
+
+  <section class="section grid grid-2">
+    <div class="panel">
+      <h3>日次騰落率の相関マトリクス</h3>
+      <CorrelationMatrix />
+    </div>
+    <div class="panel">
+      <h3>出来高の異常変動</h3>
+      {snap && snap.volumeAnomalies.length ? (
+        <div class="table-wrap"><table class="data"><thead><tr><th>日付</th><th class="num">出来高</th><th class="num">z</th></tr></thead>
+          <tbody>{snap.volumeAnomalies.map((a) => <tr><td class="mono">{a.date}</td><td class="num mono">{fmtInt(a.volume)}</td><td class="num mono">{a.z.toFixed(2)}</td></tr>)}</tbody></table></div>
+      ) : (
+        <EmptyState title={snap ? '検出なし（または履歴不足）' : '株価データ未取得'} body="直近20営業日の対数出来高の平均・標準偏差に対し、当日の |z| ≥ 2.5 を異常として検出します。上場直後は履歴が不足するため算出されません。" />
+      )}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>比較対象ユニバース</h2></div>
+    <div class="panel"><PeerTable /></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>相場一覧</h2><span class="muted small">TradingView（遅延の場合あり）</span></div>
+    <TradingViewQuotes height={560} />
+  </section>
+</Base>
+<style>.small { font-size: 0.8rem; }</style>

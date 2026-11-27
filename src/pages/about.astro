@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import KindBadge from '../components/KindBadge.astro';
+import { sources } from '../lib/data';
+import { t } from '../i18n/ja';
+
+const dataSources = [
+  { name: 'Anthropic 公式ニュース・IR', use: 'IPO条件、公式イベント', status: '利用中', url: 'https://www.anthropic.com/news' },
+  { name: 'SEC EDGAR', use: 'S-1 / 424B4 / 10-Q / 10-K / Form 4 等', status: '利用中（手動確認）', url: 'https://www.sec.gov/edgar/search/' },
+  { name: 'TradingView Widgets', use: '株価チャート・相場一覧の表示のみ', status: '利用中', url: 'https://www.tradingview.com/widget-docs/' },
+  { name: 'Alpha Vantage', use: '分析用の日次株価（候補）', status: '実装済み・未稼働（APIキー未設定）', url: 'https://www.alphavantage.co/' },
+  { name: 'npm Registry Downloads API', use: 'Claude Code・TypeScript SDK のダウンロード数', status: '利用中（日次・自動取得）', url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md' },
+  { name: 'GitHub REST API', use: '関連プロジェクト動向', status: '計画中', url: 'https://docs.github.com/rest' },
+];
+---
+<Base title="About" description="ANT Observatoryのコンセプト・データソース・分析方法・免責事項">
+  <PageHeader eyebrow="08 · About" title="このサイトについて" lead={t.site.catch} />
+
+  <section class="section grid grid-2">
+    <div class="panel">
+      <h3>コンセプト</h3>
+      <p class="body">ANT Observatory は、Anthropic（NASDAQ:ANT）の株価を中心に、AI業界の動向・競合企業・技術革新・サービスの普及・企業としての成長を多角的に観測する独立系ダッシュボードです。市場評価・技術の進化・事業の成長が一致しているのか、乖離しているのかを可視化することを目的とし、株価予測や投資推奨は目的としません。</p>
+    </div>
+    <div class="panel">
+      <h3>データの区分</h3>
+      <ul class="kinds">
+        <li><KindBadge kind="measured" /> 公式発表・一次情報・データプロバイダから取得した値</li>
+        <li><KindBadge kind="estimated" /> 本サイトまたは第三者が推計した値（推計方法を併記）</li>
+        <li><KindBadge kind="sample" /> 画面確認用の架空データ。実在銘柄名を付けず、本番データとして保存しません</li>
+        <li><KindBadge kind="missing" /> まだ取得していないデータ。架空の値で埋めません</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section panel">
+    <h3>データソース</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>ソース</th><th>用途</th><th>状態</th></tr></thead>
+        <tbody>{dataSources.map((d) => <tr><td><a href={d.url} target="_blank" rel="noopener noreferrer">{d.name}</a></td><td>{d.use}</td><td class="small">{d.status}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="muted small">各APIの無償利用条件・取得制限・再配布条件はリポジトリの docs/DATA_SOURCES.md に記録しています。</p>
+  </section>
+
+  <section class="section panel">
+    <h3>主な分析方法</h3>
+    <dl class="methods">
+      <dt>指数化（基準日=100）</dt><dd>各銘柄の終値（調整後終値があればそれ）を基準日の終値で割り100を掛ける。基準日が休場日の場合は直後の営業日。</dd>
+      <dt>IPO価格からの騰落率</dt><dd>最新終値 ÷ 公開価格（$83.00）− 1。</dd>
+      <dt>ドローダウン</dt><dd>最新終値 ÷ 上場来の最高終値 − 1（終値ベース。日中高値ではない）。</dd>
+      <dt>超過リターン</dt><dd>同一期間の銘柄リターン − NASDAQ-100（代理指標 QQQ）のリターン。</dd>
+      <dt>イベント後リターン</dt><dd>発表が取引時間前・中なら前営業日終値、引け後・休日なら当日（直前営業日）終値を基準に、1・3・5・20営業日後の終値との変化率。</dd>
+      <dt>相関</dt><dd>日次騰落率のピアソン相関。各ペアの共通営業日が20日未満の場合は表示しない。</dd>
+      <dt>出来高異常</dt><dd>過去20営業日の対数出来高に対するzスコアの絶対値が2.5以上。</dd>
+    </dl>
+  </section>
+
+  <section class="section panel">
+    <h3>免責事項</h3>
+    <p class="body">{t.site.unofficial}「Anthropic」「Claude」は Anthropic, PBC の商標です。{t.site.disclaimer}ニュースと株価変動の関係は候補として提示するものであり、因果関係を示すものではありません。株価チャートはTradingViewのウィジェットを利用しており、表示されるデータの権利はTradingViewおよびデータ提供元に帰属します。</p>
+    <p class="muted small">上場情報の確認元：<a href={sources['anthropic-ipo-pricing'].url} target="_blank" rel="noopener noreferrer">Anthropic プレスリリース</a> / <a href={sources['sec-424b4'].url} target="_blank" rel="noopener noreferrer">SEC EDGAR 424B4</a></p>
+  </section>
+</Base>
+<style>
+  .body { font-size: 0.88rem; color: var(--ink-2); }
+  .small { font-size: 0.78rem; }
+  .kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.84rem; color: var(--ink-2); }
+  .kinds li { display: flex; gap: 10px; align-items: baseline; }
+  .methods { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; margin: 0; font-size: 0.86rem; }
+  .methods dt { font-weight: 500; }
+  .methods dd { margin: 0; color: var(--ink-2); }
+  @media (max-width: 640px) { .methods { grid-template-columns: 1fr; } .methods dd { margin-bottom: 8px; } }
+</style>

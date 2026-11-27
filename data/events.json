@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "events": [
+    {
+      "id": "2026-06-01-confidential-s1", "date": "2026-06-01", "session": "unknown", "category": "corporate",
+      "title": "S-1ドラフトをSECへ非公開提出", "titleEn": "Confidentially submits draft S-1 to the SEC",
+      "summary": "AnthropicがIPOに向けたForm S-1のドラフトをSECに非公開で提出したと発表。株数・価格は未定。",
+      "instruments": ["ANT"], "importance": 2, "valueKind": "measured", "sourceIds": ["anthropic-confidential-s1"], "returns": null
+    },
+    {
+      "id": "2026-10-26-s1", "date": "2026-10-26", "session": "unknown", "category": "corporate",
+      "title": "Form S-1を公開提出", "titleEn": "Files S-1 with the SEC",
+      "summary": "Form S-1登録届出書を公開提出。Nasdaq Global Select Marketにティッカー「ANT」で上場予定と発表。株数・価格帯は未定。",
+      "instruments": ["ANT"], "importance": 2, "valueKind": "measured", "sourceIds": ["anthropic-s1"], "returns": null
+    },
+    {
+      "id": "2026-11-10-roadshow", "date": "2026-11-10", "session": "unknown", "category": "corporate",
+      "title": "ロードショー開始（想定価格帯 $70–78）", "titleEn": "Launches IPO roadshow",
+      "summary": "Class A普通株825,000,000株の募集についてロードショーを開始。想定価格帯は1株70.00〜78.00ドル、追加123,750,000株の30日オプション。",
+      "instruments": ["ANT"], "importance": 2, "valueKind": "measured", "sourceIds": ["anthropic-roadshow"], "returns": null
+    },
+    {
+      "id": "2026-11-18-ipo-pricing", "date": "2026-11-18", "session": "post", "category": "corporate",
+      "title": "IPO価格を1株$83.00に決定", "titleEn": "Prices IPO at $83.00 per share",
+      "summary": "Class A普通株980,000,000株（会社956,351,354株、売出23,648,646株）を1株83.00ドルで価格決定。想定価格帯を上回る。SECが同日登録届出書の効力発生を宣言。",
+      "instruments": ["ANT"], "importance": 3, "valueKind": "measured", "sourceIds": ["anthropic-ipo-pricing", "sec-424b4"], "returns": null
+    },
+    {
+      "id": "2026-11-19-listing", "date": "2026-11-19", "session": "pre", "category": "corporate",
+      "title": "Nasdaqで取引開始（NASDAQ:ANT）", "titleEn": "Begins trading on Nasdaq as ANT",
+      "summary": "Nasdaq Global Select Marketでティッカー「ANT」として取引開始。",
+      "instruments": ["ANT"], "importance": 3, "valueKind": "measured", "sourceIds": ["anthropic-ipo-close"], "returns": null
+    },
+    {
+      "id": "2026-11-20-ipo-close", "date": "2026-11-20", "session": "unknown", "category": "corporate",
+      "title": "IPOクロージング・追加株式オプション全量行使・同時私募完了", "titleEn": "Closes IPO incl. full option exercise and concurrent private placement",
+      "summary": "オプション147,000,000株の全量行使を含め計1,127,000,000株でIPOを完了（総額約935億ドル）。同時私募でClass N普通株313,253,007株を1株83.00ドル（約260億ドル）で AMD、Broadcom、Google、Micron、Microsoft、NVIDIA、TSMC Partners に割当。",
+      "instruments": ["ANT", "AMD", "AVGO", "GOOGL", "MSFT", "NVDA"], "importance": 3, "valueKind": "measured", "sourceIds": ["anthropic-ipo-close"], "returns": null
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+---
+/** TradingView Advanced Chart widget (display only — not used as analysis data). */
+interface Props { symbol: string; height?: number; compareSymbols?: string[] }
+const { symbol, height = 460, compareSymbols = [] } = Astro.props;
+const config = {
+  autosize: true,
+  symbol,
+  interval: 'D',
+  timezone: 'America/New_York',
+  theme: 'light',
+  style: '1',
+  locale: 'ja',
+  allow_symbol_change: true,
+  hide_side_toolbar: true,
+  calendar: false,
+  support_host: 'https://www.tradingview.com',
+  compareSymbols: compareSymbols.map((s) => ({ symbol: s, position: 'SameScale' })),
+};
+---
+<div class="tv-frame" style={`--h:${height}px`} data-tv-advanced data-config={JSON.stringify(config)}>
+  <div class="tv-fallback muted">TradingViewチャートを読み込み中… 表示されない場合は <a href={`https://www.tradingview.com/symbols/${symbol.replace(':', '-')}/`} target="_blank" rel="noopener noreferrer">TradingViewで {symbol} を開く</a></div>
+</div>
+<div class="tv-credit"><a href={`https://www.tradingview.com/symbols/${symbol.replace(':', '-')}/`} target="_blank" rel="noopener noreferrer nofollow">Chart by TradingView</a></div>
+
+<script>
+  import { mountTradingView } from '../scripts/tradingview';
+  document.querySelectorAll<HTMLElement>('[data-tv-advanced]').forEach((el) =>
+    mountTradingView(el, 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'),
+  );
+</script>
+<style>
+  .tv-frame { height: var(--h); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--surface); position: relative; }
+  .tv-fallback { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; padding: 16px; text-align: center; }
+  .tv-frame :global(.tradingview-widget-container) { position: relative; z-index: 1; height: 100%; }
+  .tv-credit { font-size: 0.7rem; text-align: right; margin-top: 4px; }
+  .tv-credit a { color: var(--muted); }
+  @media (max-width: 640px) { .tv-frame { height: min(var(--h), 380px); } }
+</style>

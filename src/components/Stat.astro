@@ -1,0 +1,23 @@
+---
+import KindBadge from './KindBadge.astro';
+import SourceLinks from './SourceLinks.astro';
+import type { SourceRef, ValueKind } from '../lib/types';
+interface Props { label: string; value: string; sub?: string; kind: ValueKind | 'missing'; sources?: SourceRef[]; tone?: string }
+const { label, value, sub, kind, sources = [], tone = '' } = Astro.props;
+---
+<div class="panel stat">
+  <div class="stat-top"><span class="stat-label">{label}</span><KindBadge kind={kind} /></div>
+  <div class={`stat-value num ${tone} ${kind === 'missing' ? 'is-missing' : ''}`}>{value}</div>
+  {sub && <div class="stat-sub">{sub}</div>}
+  {sources.length > 0 && <div class="stat-src"><SourceLinks sources={sources} /></div>}
+</div>
+<style>
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .stat-label { font-size: 0.78rem; color: var(--muted); }
+  .stat-value { font-size: 1.55rem; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; margin-top: 2px; }
+  .stat-value.is-missing { color: var(--muted); font-size: 1.1rem; }
+  .stat-sub { font-size: 0.78rem; color: var(--ink-2); }
+  .stat-src { font-size: 0.7rem; color: var(--muted); margin-top: auto; padding-top: 6px; }
+  .stat-src :global(a) { color: var(--muted); }
+</style>

@@ -1,0 +1,94 @@
+---
+/**
+ * One collected metric series: summary stats (computed at build time),
+ * daily + 7-day moving average chart, and provenance.
+ */
+import type { MetricSeries } from '../lib/types';
+import { movingAverage, periodComparison, type NullablePoint } from '../lib/analysis';
+import { fmtInt, fmtPct, fmtDate, signClass } from '../lib/format';
+import Stat from './Stat.astro';
+import SourceLinks from './SourceLinks.astro';
+import KindBadge from './KindBadge.astro';
+import { resolveSources } from '../lib/data';
+
+interface Props { series: MetricSeries; height?: number }
+const { series, height = 300 } = Astro.props;
+
+const pts: NullablePoint[] = series.points.map((p) => ({ date: p.date, value: p.value }));
+// 7-day average needs at least 5 observed days in the window.
+const ma = movingAverage(pts, 7, 5);
+const gaps = series.points.filter((p) => p.value === null);
+const observed = pts.length - gaps.length;
+const latestObserved = [...series.points].reverse().find((p) => p.value !== null);
+const w = periodComparison(pts, 7);
+const m = periodComparison(pts, 28);
+const last = pts.at(-1);
+const cmpSub = (c: ReturnType<typeof periodComparison>, n: number) =>
+  !c ? '比較期間のデータ不足'
+  : c.missing || c.previousMissing ? `欠測日を含むため前期比は非表示（欠測 ${c.missing + c.previousMissing}日）`
+  : c.change == null ? '比較期間のデータ不足'
+  : `前の${n}日比 ${fmtPct(c.change, 1)}`;
+const p = series.provenance;
+const payload = { daily: pts, ma, unitLabel: p.unit ?? '' };
+const range = (c: { from: string; to: string }) => `${c.from.slice(5).replace('-', '/')}–${c.to.slice(5).replace('-', '/')}`;
+---
+<article class="metric" data-metric-chart>
+  <header class="metric-head">
+    <h3>{series.label}</h3>
+    <KindBadge kind={p.valueKind} />
+  </header>
+  <div class="grid grid-3 metric-stats">
+    <Stat label={`最新日（${latestObserved ? fmtDate(latestObserved.date) : '—'}）`} value={fmtInt(latestObserved?.value)} sub="UTC日単位のダウンロード数" kind={p.valueKind} />
+    <Stat
+      label={`直近7日合計${w ? `（${range(w)}）` : ''}`}
+      value={fmtInt(w?.current)}
+      sub={cmpSub(w, 7)}
+      kind={p.valueKind}
+      tone={signClass(w?.change)}
+    />
+    <Stat
+      label={`直近28日合計${m ? `（${range(m)}）` : ''}`}
+      value={fmtInt(m?.current)}
+      sub={cmpSub(m, 28)}
+      kind={p.valueKind}
+      tone={signClass(m?.change)}
+    />
+  </div>
+  <div class="panel">
+    <div class="metric-legend small">
+      <span><span class="sw sw-daily"></span>日次</span>
+      <span><span class="sw sw-ma"></span>7日移動平均（曜日による増減をならした値。欠測日は除いて平均）</span>
+    </div>
+    <div class="metric-chart" style={`height:${height}px`} data-mc-chart></div>
+    <div class="panel-foot">
+      <p>{series.interpretation}</p>
+      {gaps.length > 0 && (
+        <p>欠測 {gaps.length}日（{gaps.map((g) => g.date).join('、')}）：{gaps[0].note ?? '値なし'}。0や補間値では埋めていません。</p>
+      )}
+      <p class="muted">
+        {fmtDate(pts[0]?.date)}〜{fmtDate(last?.date)}（観測 {fmtInt(observed)}日）· 最終取得 {p.retrievedAt.slice(0, 16).replace('T', ' ')} UTC ·{' '}
+        <SourceLinks sources={resolveSources([p.source])} />
+      </p>
+    </div>
+  </div>
+  <script type="application/json" data-mc-payload set:html={JSON.stringify(payload)} />
+</article>
+
+<script>
+  import { mountMetricChart } from '../scripts/metric-chart';
+  document.querySelectorAll<HTMLElement>('[data-metric-chart]').forEach(mountMetricChart);
+</script>
+
+<style>
+  .metric { display: grid; gap: 10px; }
+  .metric + :global(.metric) { margin-top: 28px; }
+  .metric-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .metric-head h3 { margin: 0; font-size: 1rem; }
+  .metric-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; color: var(--ink-2); }
+  .metric-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .sw-daily { background: var(--muted); height: 1px; }
+  .sw-ma { background: var(--series-1); }
+  .small { font-size: 0.78rem; }
+  .panel-foot p { margin: 0 0 4px; }
+</style>

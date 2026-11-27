@@ -1,0 +1,30 @@
+---
+import { correlations } from '../lib/data';
+import EmptyState from './EmptyState.astro';
+const MIN = 20;
+const m = correlations(MIN);
+const ready = m && m.matrix.some((row, i) => row.some((v, j) => i !== j && v !== null));
+const bg = (v: number | null) => {
+  if (v === null) return 'transparent';
+  const pct = Math.round(Math.abs(v) * 70);
+  return `color-mix(in srgb, ${v >= 0 ? 'var(--accent)' : 'var(--series-2)'} ${pct}%, transparent)`;
+};
+---
+{ready && m ? (
+  <div class="table-wrap">
+    <table class="data corr">
+      <thead><tr><th></th>{m.ids.map((id) => <th class="num mono">{id}</th>)}</tr></thead>
+      <tbody>
+        {m.ids.map((id, i) => (
+          <tr>
+            <th class="mono">{id}</th>
+            {m.matrix[i].map((v, j) => <td class="num mono" style={`background:${bg(v)}`} title={`n=${m.samples[i][j]}`}>{v === null ? '·' : v.toFixed(2)}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+) : (
+  <EmptyState title="相関マトリクス：データ不足" body={`ANT上場日以降の日次騰落率が各ペアで${MIN}営業日以上揃うと算出します（ピアソン相関・ペアごとの共通営業日）。`} />
+)}
+<style>.corr td { font-size: 0.74rem; padding: 6px; min-width: 48px; }</style>

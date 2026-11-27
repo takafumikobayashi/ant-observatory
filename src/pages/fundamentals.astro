@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PlannedMetrics from '../components/PlannedMetrics.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { fundamentals, company, sources } from '../lib/data';
+---
+<Base title="Fundamentals" description="Anthropicの売上・利益・キャッシュフロー・バリュエーション">
+  <PageHeader eyebrow="05 · Fundamentals" title="企業成長・財務分析" lead="売上高・利益率・キャッシュフロー・インフラ支出などの企業成長を、株価・時価総額と並べて観測します。数値はSEC提出書類（S-1 / 424B4 / 10-Q / 10-K）を一次情報源とし、出典を明記します。" />
+  <section class="section">
+    <div class="section-head"><h2>財務データ</h2></div>
+    {fundamentals.series.length ? null : (
+      <EmptyState title="財務データは未登録です" body="S-1・424B4に記載された過去実績を、記載箇所と単位を確認した上で登録します（推測値・報道ベースの数値は登録しません）。">
+        <p style="margin-top:10px"><a href={sources['sec-424b4'].url} target="_blank" rel="noopener noreferrer">424B4目論見書（SEC EDGAR）</a> · <a href={sources['sec-edgar-company'].url} target="_blank" rel="noopener noreferrer">EDGAR提出書類一覧（CIK {company.secCik}）</a></p>
+      </EmptyState>
+    )}
+  </section>
+  <section class="section">
+    <div class="section-head"><h2>観測予定の指標</h2></div>
+    <div class="panel"><PlannedMetrics file={fundamentals} /></div>
+  </section>
+  <section class="section panel">
+    <h3>市場評価と企業成長の乖離</h3>
+    <p class="small">時価総額・PSRの推移と、売上成長率・普及指標の推移を比較し、市場評価が事業の成長を先取りしているのか、追いついていないのかを観測します。時価総額はClass別の発行済株式数を確認した上で算出します。</p>
+  </section>
+</Base>
+<style>.small { font-size: 0.86rem; color: var(--ink-2); }</style>

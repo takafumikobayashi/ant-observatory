@@ -1,0 +1,25 @@
+---
+import type { MetricsFile } from '../lib/types';
+import KindBadge from './KindBadge.astro';
+interface Props { file: MetricsFile }
+const { file } = Astro.props;
+---
+<div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>指標</th><th>予定データソース</th><th>状態</th><th>注意点</th></tr></thead>
+    <tbody>
+      {file.planned.map((m) => {
+        const collected = file.series.some((s) => s.id === m.id);
+        return (
+          <tr>
+            <td><strong>{m.label}</strong></td>
+            <td class="small">{m.source}</td>
+            <td>{collected ? <KindBadge kind="measured" /> : <KindBadge kind={m.status} />}</td>
+            <td class="small muted">{m.note ?? '—'}</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>
+<style>.small { font-size: 0.78rem; }</style>

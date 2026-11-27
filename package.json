@@ -1,0 +1,32 @@
+{
+  "name": "ant-observatory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ANT Observatory — Beyond the stock price. Independent, unofficial dashboard observing Anthropic (NASDAQ:ANT) and the AI industry.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run",
+    "validate": "tsx scripts/validate-data.ts",
+    "collect": "tsx collectors/run.ts"
+  },
+  "dependencies": {
+    "astro": "^7.4.13",
+    "lightweight-charts": "^5.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.10",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.1"
+  }
+}

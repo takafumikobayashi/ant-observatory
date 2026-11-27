@@ -1,0 +1,84 @@
+---
+/**
+ * Relative performance (base date = 100) chart.
+ * Uses collected price data only. With no data, shows an empty state and an
+ * opt-in UI preview with clearly fictional series (never real tickers).
+ */
+import { universe, prices, firstTradingDate, events, subject } from '../lib/data';
+import { t } from '../i18n/ja';
+import EmptyState from './EmptyState.astro';
+import KindBadge from './KindBadge.astro';
+
+interface Props { height?: number; compact?: boolean }
+const { height = 380, compact = false } = Astro.props;
+
+const series = universe
+  .filter((u) => prices[u.id]?.bars.length && u.primaryCategory !== 'volatility' && u.primaryCategory !== 'fx')
+  .map((u) => ({
+    id: u.id,
+    name: u.name,
+    category: u.primaryCategory,
+    bars: prices[u.id].bars.map((b) => ({ date: b.date, close: b.adjClose ?? b.close })),
+  }));
+const hasData = series.some((s) => s.id === subject.id) && series.length > 1;
+const markers = events.filter((e) => e.instruments.includes(subject.id)).map((e) => ({ date: e.date, label: e.title, importance: e.importance }));
+const categories = [...new Set(series.map((s) => s.category))];
+const payload = { series, markers, defaultBase: firstTradingDate, subjectId: subject.id, benchmark: 'NDX' };
+const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().at(-1);
+---
+
+<div class="relperf" data-relperf data-has-data={hasData ? '1' : '0'}>
+  {hasData && (
+    <div class="controls rp-controls">
+      <label class="muted" for="rp-base">基準日</label>
+      <input id="rp-base" type="date" class="btn mono" value={firstTradingDate} min={firstTradingDate} data-rp-base />
+      {!compact && categories.map((c) => (
+        <button type="button" class="btn" aria-pressed="true" data-rp-cat={c}>{t.category[c]}</button>
+      ))}
+    </div>
+  )}
+
+  <div class="rp-chart-wrap" style={`--h:${height}px`}>
+    <div class="rp-chart" data-rp-chart hidden={!hasData}></div>
+    <div class="rp-watermark" data-rp-watermark hidden>SAMPLE · 架空データ</div>
+    {!hasData && (
+      <div class="rp-empty" data-rp-empty>
+        <EmptyState title={`相対パフォーマンス：${t.empty.prices}`} body="ANTおよび比較銘柄の日次終値を収集すると、基準日=100の指数比較が表示されます。`npm run collect`（docs/DATA_SOURCES.md参照）">
+          <div style="margin-top:12px">
+            <button type="button" class="btn" data-rp-preview aria-pressed="false">UIプレビューを表示（架空データ）</button>
+          </div>
+        </EmptyState>
+      </div>
+    )}
+  </div>
+  <div class="rp-legend" data-rp-legend></div>
+  <div class="panel-foot">
+    {hasData ? (
+      <>
+        <KindBadge kind="measured" /> 日次終値（調整後終値がある場合はそれを使用）を基準日=100に指数化。最終取得 {retrieved?.slice(0, 16)}。VIX・為替は水準指標のため除外。
+      </>
+    ) : (
+      <span data-rp-note>株価分析用データは未収集です。プレビューは描画確認用の架空系列で、実在銘柄・実際の値動きとは一切関係ありません。</span>
+    )}
+  </div>
+  <script type="application/json" data-rp-payload set:html={JSON.stringify(payload)} />
+</div>
+
+<script>
+  import { mountRelativePerformance } from '../scripts/relative-performance';
+  document.querySelectorAll<HTMLElement>('[data-relperf]').forEach(mountRelativePerformance);
+</script>
+
+<style>
+  .rp-controls { margin-bottom: 10px; }
+  .rp-controls input[type='date'] { padding: 3px 8px; }
+  .rp-chart-wrap { position: relative; }
+  .rp-chart { height: var(--h); }
+  .rp-empty :global(.empty) { min-height: calc(var(--h) * 0.6); display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .rp-chart:not([hidden]) + .rp-watermark + .rp-empty :global(.empty) { min-height: 0; margin-top: 12px; }
+  .rp-watermark { position: absolute; top: 10px; left: 12px; z-index: 3; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; color: var(--neg); border: 1px solid var(--neg); padding: 2px 8px; border-radius: 3px; background: var(--surface); pointer-events: none; }
+  .rp-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 0.78rem; }
+  .rp-legend :global(.item) { display: inline-flex; gap: 6px; align-items: center; }
+  .rp-legend :global(.sw) { width: 14px; height: 3px; border-radius: 2px; }
+  .rp-legend :global(.val) { font-family: var(--font-mono); color: var(--ink-2); }
+</style>

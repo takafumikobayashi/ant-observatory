@@ -1,0 +1,94 @@
+# ARCHITECTURE — 技術設計
+
+## 構成の選定
+
+| 項目 | 採用 | 理由 |
+|---|---|---|
+| フレームワーク | **Astro 7（static output）** | 静的HTML出力・ゼロJSが基本、島単位でクライアントJS。Cloudflare Pages に無料で載る |
+| 言語 | TypeScript（strict） | `astro check` で型検査 |
+| 株価表示 | TradingView Widgets | 表示専用。独自計算には使わない |
+| 独自チャート | Lightweight Charts 5 | 軽量・時系列特化・マーカー対応 |
+| データ | JSON + JSON Schema（draft 2020-12） | Git管理で差分レビュー可能、DB不要 |
+| 検証 | Ajv + 独自の整合性チェック | `npm run validate` |
+| テスト | Vitest | 分析関数・収集アダプタ・データ検証 |
+| 収集 | Node（tsx）スクリプト | GitHub Actions cron（`.github/workflows/daily.yml`）で平日の引け後に実行 |
+| ホスティング（予定） | Cloudflare Pages | 未デプロイ |
+
+Cloudflare D1 は、データ量・更新頻度が JSON の Git 管理で扱えなくなった時点で検討する（Phase 3 以降）。
+
+## ディレクトリ
+
+```
+collectors/            データ収集（外部I/O）— src/ には依存しない（型のみ共有）
+  types.ts             PriceProvider インターフェース
+  providers/none.ts    既定。ネットワークアクセスなし
+  providers/alphavantage.ts
+  storage.ts           data/prices/*.json への書き込み（サンプル拒否・マージ）
+  npm-downloads.ts     npm Registry Downloads API → data/metrics/technology.json（差分取得・欠測処理）
+  run.ts               `npm run collect [--task=prices,npm]`
+data/                  観測データ（唯一の受け渡し層）
+  company.json         上場情報（Fact 単位で出典ID付き）
+  sources.json         出典レジストリ（ID → URL/公表日/取得日）
+  universe.json        比較銘柄・分類・TradingViewシンボル・分析用シンボル
+  events.json          イベント
+  prices/<ID>.json     日次OHLCV（収集後に生成。Git管理外、CIではActionsキャッシュで保持）
+  metrics/*.json       Technology / Fundamentals / Share Structure（planned + series）
+  briefs/index.json    日次レポート
+schemas/               JSON Schema
+scripts/               validate-data.ts, validation.ts
+src/
+  lib/types.ts         共通型（スキーマと対応）
+  lib/analysis.ts      純粋な分析関数（I/Oなし・テスト対象）
+  lib/data.ts          ビルド時データアクセス層（ページはここだけを読む）
+  lib/format.ts        表示フォーマット
+  i18n/ja.ts           UI文言（en.ts を追加して英語化）
+  components/          UI部品
+  scripts/             クライアントJS（TradingViewマウント、相対パフォーマンス）
+  pages/               8ページ
+tests/                 Vitest
+docs/                  設計書
+```
+
+## データフロー
+
+```
+外部API ──(collectors/*)──▶ data/*.json ──(npm run validate)──▶ astro build ──▶ dist/（静的HTML）
+
+GitHub Actions（daily.yml, 平日 22:30 UTC）
+  checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build
+  → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
+  ※ デプロイは未実装。Cloudflare Pages の Git 連携を使う場合は、このコミットが再デプロイの契機になる。
+                                              │
+                                     src/lib/data.ts が読み込み、
+                                     src/lib/analysis.ts で派生値を算出
+```
+
+- **収集と表示の分離**: `collectors/` は `data/` に正規化JSONを書くだけ。プロバイダを変えても `src/` は変更不要。
+- **派生値はビルド時に算出**: イベント後リターン・ドローダウン・相関などは保存せず、ビルドのたびに `data/prices` から再計算する（手入力の誤りを防ぐ）。
+- **出典はIDで参照**: `sourceIds` → `data/sources.json`。検証スクリプトが未登録IDを拒否する。
+
+## データ区分（valueKind）
+
+| 値 | 意味 | 保存可否 |
+|---|---|---|
+| `measured` | 実測（公式発表・一次情報・プロバイダ取得値） | ✅ |
+| `estimated` | 推計（方法を `note` に記載） | ✅ |
+| `sample` | 架空のサンプル | ❌ `data/prices`・`events.json` への保存は検証で拒否 |
+| 値が `null` | 未取得・未確認 | ✅（UIは「未取得」） |
+
+UIプレビュー用の架空系列は `src/scripts/relative-performance.ts` の `fictionalPreview()` でクライアント側生成のみ。実在銘柄名を使わず、2001年の日付・「SAMPLE · 架空データ」表示を付ける。
+
+## Provenance（出典メタデータ）
+
+時系列データには `provenance` を持たせる：`source`, `sourceName`, `sourceUrl`, `observedAt`（観測日時）, `publishedAt`（公表日時）, `retrievedAt`（取得日時）, `unit`, `frequency`, `valueKind`, `note`。
+
+## 新しいプロバイダの追加
+
+1. `collectors/providers/<name>.ts` に `PriceProvider` を実装（`fetchImpl` を注入可能にしてテスト可能にする）
+2. `collectors/run.ts` の `selectProvider` に追加
+3. `tests/` にフィクスチャベースのテストを追加（ネットワークに出ない）
+4. `docs/DATA_SOURCES.md` に利用条件を記録
+
+## 英語対応
+
+`astro.config.mjs` に i18n（ja 既定、en）を設定済み。UI文言は `src/i18n/ja.ts` に集約。英語化時は `en.ts` を追加し、`src/pages/en/` にページを置く。イベントは `titleEn` を保持。

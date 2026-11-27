@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/company.schema.json",
+  "title": "Company facts",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "legalName",
+    "listing"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string"
+    },
+    "legalName": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "secCik": {
+      "type": "string",
+      "pattern": "^\\d{10}$"
+    },
+    "listing": {
+      "type": "object",
+      "properties": {
+        "tradingViewSymbol": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/fact"
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ANT",
+  "legalName": "Anthropic, PBC",
+  "description": "Delaware public benefit corporation. AI safety and research company; developer of Claude.",
+  "secCik": "0002130357",
+  "listing": {
+    "exchange": { "value": "Nasdaq Global Select Market", "valueKind": "measured", "sources": ["anthropic-ipo-pricing", "anthropic-ipo-close"] },
+    "ticker": { "value": "ANT", "valueKind": "measured", "sources": ["anthropic-ipo-pricing", "anthropic-ipo-close"] },
+    "shareClass": { "value": "Class A common stock", "valueKind": "measured", "sources": ["anthropic-ipo-pricing"] },
+    "tradingViewSymbol": "NASDAQ:ANT",
+    "pricingDate": { "value": "2026-11-18", "valueKind": "measured", "sources": ["anthropic-ipo-pricing"] },
+    "firstTradingDate": { "value": "2026-11-19", "valueKind": "measured", "sources": ["anthropic-ipo-close"] },
+    "closingDate": { "value": "2026-11-20", "valueKind": "measured", "sources": ["anthropic-ipo-close"] },
+    "ipoPrice": { "value": 83.0, "unit": "USD/share", "valueKind": "measured", "sources": ["anthropic-ipo-pricing", "sec-424b4"] },
+    "marketedPriceRange": { "value": "70.00–78.00", "unit": "USD/share", "valueKind": "measured", "sources": ["anthropic-roadshow"], "note": "Roadshow launch range; final price set above range." },
+    "sharesOfferedBase": { "value": 980000000, "unit": "shares", "valueKind": "measured", "sources": ["anthropic-ipo-pricing"], "note": "956,351,354 by Anthropic + 23,648,646 by selling stockholders" },
+    "overallotmentShares": { "value": 147000000, "unit": "shares", "valueKind": "measured", "sources": ["anthropic-ipo-pricing", "anthropic-ipo-close"], "note": "Fully exercised per closing announcement" },
+    "sharesSoldTotal": { "value": 1127000000, "unit": "shares", "valueKind": "measured", "sources": ["anthropic-ipo-close"], "note": "1,103,351,354 by Anthropic + 23,648,646 by selling stockholders, including full option exercise" },
+    "grossProceedsIpo": { "value": 93.5, "unit": "USD bn (approx.)", "valueKind": "measured", "sources": ["anthropic-ipo-close"], "note": "Approx. $91.6bn to Anthropic" },
+    "concurrentPrivatePlacement": { "value": "313,253,007 Class N shares at $83.00 (approx. $26.0bn)", "valueKind": "measured", "sources": ["anthropic-ipo-close"], "note": "Purchasers: AMD, Broadcom, Google LLC, Micron, Microsoft, NVIDIA, TSMC Partners. Not registered under the Securities Act." },
+    "leadBookRunners": { "value": "Goldman Sachs & Co. LLC, Morgan Stanley", "valueKind": "measured", "sources": ["anthropic-ipo-close"] },
+    "lockupExpiry": { "value": null, "valueKind": "measured", "sources": [], "note": "未確認。424B4の該当箇所を確認して設定すること（推測で入力しない）。" }
+  }
+}

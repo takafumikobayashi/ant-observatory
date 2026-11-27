@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/universe.schema.json",
+  "title": "Instrument universe",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "benchmarkId",
+    "instruments"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "benchmarkId": {
+      "type": "string"
+    },
+    "instruments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tradingViewSymbol",
+          "primaryCategory",
+          "categories"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z0-9.]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameJa": {
+            "type": "string"
+          },
+          "tradingViewSymbol": {
+            "type": "string",
+            "pattern": "^[A-Z]+:[A-Z0-9.]+$"
+          },
+          "dataSymbol": {
+            "type": "string"
+          },
+          "dataSymbolNote": {
+            "type": "string"
+          },
+          "primaryCategory": {
+            "enum": [
+              "subject",
+              "competitor",
+              "cloud",
+              "semiconductor",
+              "ai-infrastructure",
+              "ai-application",
+              "index",
+              "volatility",
+              "fx"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "subject",
+                "competitor",
+                "cloud",
+                "semiconductor",
+                "ai-infrastructure",
+                "ai-application",
+                "index",
+                "volatility",
+                "fx"
+              ]
+            },
+            "minItems": 1
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "sourceIds"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "sourceIds": {
+                  "$ref": "common.schema.json#/$defs/sourceIds"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/events.schema.json",
+  "title": "Market events",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "events"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "category",
+          "title",
+          "summary",
+          "instruments",
+          "importance",
+          "sourceIds",
+          "valueKind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "date": {
+            "$ref": "common.schema.json#/$defs/date"
+          },
+          "time": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          },
+          "session": {
+            "enum": [
+              "pre",
+              "intraday",
+              "post",
+              "non-trading",
+              "unknown"
+            ]
+          },
+          "category": {
+            "enum": [
+              "anthropic-model",
+              "claude-update",
+              "competitor-product",
+              "enterprise-deal",
+              "partnership",
+              "earnings",
+              "infrastructure",
+              "regulation-legal",
+              "corporate",
+              "other"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "importance": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "sourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "valueKind": {
+            "$ref": "common.schema.json#/$defs/valueKind"
+          },
+          "returns": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "raw",
+                  "excess",
+                  "benchmarkId"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "raw": {
+                    "type": "object",
+                    "propertyNames": {
+                      "enum": [
+                        "d1",
+                        "d3",
+                        "d5",
+                        "d20"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "excess": {
+                    "type": "object",
+                    "propertyNames": {
+                      "enum": [
+                        "d1",
+                        "d3",
+                        "d5",
+                        "d20"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "benchmarkId": {
+                    "type": "string"
+                  },
+                  "baseDate": {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  "computedAt": {
+                    "$ref": "common.schema.json#/$defs/dateTime"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

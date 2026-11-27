@@ -1,0 +1,39 @@
+---
+import { universe, hasPrices, resolveSources } from '../lib/data';
+import { t } from '../i18n/ja';
+import type { Category } from '../lib/types';
+import KindBadge from './KindBadge.astro';
+import SourceLinks from './SourceLinks.astro';
+const order: Category[] = ['subject', 'semiconductor', 'cloud', 'competitor', 'ai-infrastructure', 'ai-application', 'index', 'volatility', 'fx'];
+const rows = [...universe].sort((a, b) => order.indexOf(a.primaryCategory) - order.indexOf(b.primaryCategory));
+---
+<div class="table-wrap">
+  <table class="data">
+    <thead>
+      <tr><th>銘柄</th><th>シンボル</th><th>主分類</th><th>関連分類</th><th>分析用データ</th><th>Anthropicとの関係（公式情報）</th></tr>
+    </thead>
+    <tbody>
+      {rows.map((u) => (
+        <tr>
+          <td><strong>{u.nameJa ?? u.name}</strong><div class="muted small">{u.name}</div></td>
+          <td class="mono"><a href={`https://www.tradingview.com/symbols/${u.tradingViewSymbol.replace(':', '-')}/`} target="_blank" rel="noopener noreferrer">{u.tradingViewSymbol}</a></td>
+          <td><span class={`chip ${u.primaryCategory === 'subject' ? 'accent' : ''}`}>{t.category[u.primaryCategory]}</span></td>
+          <td class="small">{u.categories.filter((c) => c !== u.primaryCategory).map((c) => t.category[c]).join('・') || '—'}</td>
+          <td class="small">
+            {hasPrices(u.id) ? <KindBadge kind="measured" /> : <KindBadge kind="missing" />}
+            {u.dataSymbol && u.dataSymbol !== u.id && <div class="muted mono">proxy: {u.dataSymbol}</div>}
+          </td>
+          <td class="small">
+            {u.relations?.length ? u.relations.map((r) => <div>{r.label} <SourceLinks sources={resolveSources(r.sourceIds)} label="" /></div>) : <span class="muted">—</span>}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<p class="muted small note">分類は本サイトの分析上の便宜的なものです。「関係」欄には公式発表で確認できた事実のみを記載しています。</p>
+<style>
+  .small { font-size: 0.76rem; }
+  .note { margin-top: 8px; }
+  td :global(.sources a) { color: var(--muted); }
+</style>

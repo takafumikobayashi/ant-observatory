@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/sources.schema.json",
+  "title": "Source registry",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "publisher",
+          "retrievedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          },
+          "retrievedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "domain": "share-structure",
+  "planned": [
+    { "id": "shares-outstanding", "label": "発行済株式数（Class別）", "source": "SEC EDGAR（424B4 / 10-Q表紙）", "status": "planned" },
+    { "id": "lockup", "label": "ロックアップ解除予定", "source": "424B4「Shares Eligible for Future Sale」", "status": "planned", "note": "未確認。推測で日付を入れない。" },
+    { "id": "insider-sales", "label": "経営陣・大株主の売買（Form 4 / 144 / 13D / 13G）", "source": "SEC EDGAR", "status": "planned" },
+    { "id": "volume", "label": "出来高推移", "source": "株価データプロバイダ", "status": "planned" }
+  ],
+  "series": []
+}
