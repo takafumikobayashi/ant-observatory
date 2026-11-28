@@ -118,10 +118,16 @@ export function mergePoints(existing: MetricPoint[], incoming: MetricPoint[]): M
   return [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Insert or merge a series; a collected metric is removed from `planned`. */
+/**
+ * Insert or merge a series; a collected metric is removed from `planned`.
+ * If the merged points are identical to what is stored, the stored
+ * provenance (retrievedAt etc.) is kept so that a no-op run leaves the file
+ * byte-identical and the daily workflow makes no commit.
+ */
 export function upsertSeries(file: MetricsFile, series: MetricSeries): MetricsFile {
   const prev = file.series.find((s) => s.id === series.id);
-  const merged = withGaps({ ...series, points: mergePoints(prev?.points ?? [], series.points) });
+  let merged = withGaps({ ...series, points: mergePoints(prev?.points ?? [], series.points) });
+  if (prev && JSON.stringify(prev.points) === JSON.stringify(merged.points)) merged = { ...merged, provenance: prev.provenance };
   const idx = file.series.findIndex((s) => s.id === series.id);
   const next = idx >= 0 ? file.series.map((s, i) => (i === idx ? merged : s)) : [...file.series, merged];
   return { ...file, planned: file.planned.filter((p) => p.id !== series.id), series: next };

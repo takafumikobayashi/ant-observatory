@@ -1,5 +1,6 @@
 # Daily data collection after the US market close.
-# collect → validate → test → check → build → commit public data back to the repo.
+# collect → validate → test → check → build → commit public data back to the repo
+# (only when the data actually changed — a no-op collection leaves files untouched).
 #
 # Setup (GitHub repository settings, nothing here is secret):
 #   - Variables: PRICE_PROVIDER (none | alphavantage). Default: none (prices skipped).
@@ -11,9 +12,11 @@ name: Daily collect
 
 on:
   schedule:
-    # 22:30 UTC Mon–Fri: after the US close in both EST (21:00 UTC) and EDT (20:00 UTC).
-    # = 07:30 JST the next morning. GitHub may start scheduled runs late under load.
-    - cron: '30 22 * * 1-5'
+    # 22:47 UTC Mon–Fri (cron is evaluated in UTC, including the weekday):
+    # after the US close in both EST (21:00 UTC) and EDT (20:00 UTC); = 07:47 JST
+    # the next morning. An off-peak minute is used because GitHub delays or
+    # drops scheduled runs under load, which is heaviest at :00 and :30.
+    - cron: '47 22 * * 1-5'
   workflow_dispatch:
 
 permissions:

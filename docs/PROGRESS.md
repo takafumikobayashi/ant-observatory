@@ -1,6 +1,6 @@
 # PROGRESS — 実装状況・残課題
 
-最終更新: 2026-11-28
+最終更新: 2026-11-28（日次ワークフロー調整）
 
 ## 実装済み
 - Astro 7 静的サイト 8ページ（Overview, Market, Events, Technology, Fundamentals, Share Structure, Daily Brief, About）
@@ -12,9 +12,9 @@
 - JSON Schema 8種 + 整合性検証（出典ID、銘柄ID、サンプル混入拒否、測定値の出典必須）
 - 収集インターフェース：`PriceProvider`、`none`（既定）、Alpha Vantage アダプタ、マージ保存
 - npm ダウンロード数コレクタ（`@anthropic-ai/claude-code`・`@anthropic-ai/sdk`、2025-01-01〜、差分取得・欠測を null で保存）と Technology ページの表示（最新日・7日/28日合計・前期比・7日移動平均チャート）
-- GitHub Actions：`daily.yml`（平日 22:30 UTC に collect → validate → test → check → build → `data/metrics` をコミット）、`ci.yml`（push/PR で検証）。未push のため未稼働
+- GitHub Actions：`daily.yml`（平日 22:47 UTC に collect → validate → test → check → build → `data/metrics` に変更があればコミット）、`ci.yml`（push/PR で検証）
 - 株価ファイルは Git 管理外（`.gitignore`）、CI では Actions キャッシュで保持
-- テスト 53件（Vitest）、`astro check` 0 エラー、ビルド成功
+- テスト 54件（Vitest）、`astro check` 0 エラー、ビルド成功
 - ライト/ダーク、390px 幅で横スクロールなし
 
 ## 未実装・データ待ち
@@ -27,6 +27,8 @@
 
 ## 既知の制約・注意
 - npm API は一部の日に0を返す（2026-10-14、10-19、10-20）。集計欠損とみなし null で保存している
+- 2026-11-27 22:30 UTC の初回定期実行は開始されなかった（混雑による遅延・取りこぼしと推定。原因は未確定）。毎時0分・30分の集中を避けて 22:47 UTC に変更。収集データに変化がない日は `retrievedAt` も更新せず、コミットしない
+- 定期実行は main（デフォルトブランチ）上のワークフローだけが対象。develop での変更は main にマージされるまで定期実行に反映されない
 - GitHub Actions の定期実行は混雑時に遅れることがある。公開リポジトリでは60日間活動がないと定期実行が自動停止する（日次コミットがあれば継続）
 - `daily.yml` は main へ直接 push する。ブランチ保護を設定する場合は調整が必要
 - ロックアップ解除日は未確認（`null`）。424B4 本文を確認して登録すること

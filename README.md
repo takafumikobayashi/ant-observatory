@@ -47,7 +47,7 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 
 ## 自動実行（GitHub Actions）
 
-- `.github/workflows/daily.yml`：平日 22:30 UTC（米国市場の引け後、日本時間 翌7:30）に collect → validate → test → check → build を実行し、`data/metrics/` の変更をコミットします。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
+- `.github/workflows/daily.yml`：平日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build を実行し、`data/metrics/` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
 - `.github/workflows/ci.yml`：push / pull request ごとに validate → test → check → build。
 - リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。
 - デプロイ手順は含めていません（公開方針の確定後に追加）。

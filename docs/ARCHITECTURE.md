@@ -54,7 +54,7 @@ docs/                  設計書
 ```
 外部API ──(collectors/*)──▶ data/*.json ──(npm run validate)──▶ astro build ──▶ dist/（静的HTML）
 
-GitHub Actions（daily.yml, 平日 22:30 UTC）
+GitHub Actions（daily.yml, 平日 22:47 UTC）
   checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build
   → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
   ※ デプロイは未実装。Cloudflare Pages の Git 連携を使う場合は、このコミットが再デプロイの契機になる。
