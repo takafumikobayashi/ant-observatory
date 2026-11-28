@@ -63,3 +63,20 @@ describe('storage', () => {
     expect(() => writePriceSeries(dir, { instrumentId: 'T', dataSymbol: 'T', currency: 'USD', provenance: { ...prov, valueKind: 'sample' }, bars: [] })).toThrow();
   });
 });
+
+describe('Alpha Vantage output size', () => {
+  it('defaults to compact and allows full', async () => {
+    const urls: string[] = [];
+    const f = async (url: string) => {
+      urls.push(url);
+      return { ok: true, status: 200, json: async () => fixture, text: async () => '' };
+    };
+    await createAlphaVantageProvider('K', f).fetchDaily({ symbol: 'X' });
+    await createAlphaVantageProvider('K', f, 'full').fetchDaily({ symbol: 'X' });
+    expect(urls[0]).toContain('outputsize=compact');
+    expect(urls[1]).toContain('outputsize=full');
+  });
+  it('rejects an invalid ALPHAVANTAGE_OUTPUTSIZE', () => {
+    expect(() => selectProvider({ PRICE_PROVIDER: 'alphavantage', ALPHAVANTAGE_API_KEY: 'k', ALPHAVANTAGE_OUTPUTSIZE: 'huge' })).toThrow();
+  });
+});

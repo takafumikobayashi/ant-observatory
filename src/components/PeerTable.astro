@@ -1,5 +1,5 @@
 ---
-import { universe, hasPrices, resolveSources } from '../lib/data';
+import { universe, hasPrices, resolveSources, isPublicBuild } from '../lib/data';
 import { t } from '../i18n/ja';
 import type { Category } from '../lib/types';
 import KindBadge from './KindBadge.astro';
@@ -20,7 +20,7 @@ const rows = [...universe].sort((a, b) => order.indexOf(a.primaryCategory) - ord
           <td><span class={`chip ${u.primaryCategory === 'subject' ? 'accent' : ''}`}>{t.category[u.primaryCategory]}</span></td>
           <td class="small">{u.categories.filter((c) => c !== u.primaryCategory).map((c) => t.category[c]).join('・') || '—'}</td>
           <td class="small">
-            {hasPrices(u.id) ? <KindBadge kind="measured" /> : <KindBadge kind="missing" />}
+            {isPublicBuild ? <KindBadge kind="private" /> : hasPrices(u.id) ? <KindBadge kind="measured" /> : <KindBadge kind="missing" />}
             {u.dataSymbol && u.dataSymbol !== u.id && <div class="muted mono">proxy: {u.dataSymbol}</div>}
           </td>
           <td class="small">

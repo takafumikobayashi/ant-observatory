@@ -3,8 +3,9 @@
 # (only when the data actually changed — a no-op collection leaves files untouched).
 #
 # Setup (GitHub repository settings, nothing here is secret):
-#   - Variables: PRICE_PROVIDER (none | alphavantage). Default: none (prices skipped).
-#   - Secrets:   ALPHAVANTAGE_API_KEY (only if PRICE_PROVIDER=alphavantage).
+#   - Variables: PRICE_PROVIDER (none | massive | alphavantage). Default: none (prices skipped).
+#   - Secrets:   MASSIVE_API_KEY or ALPHAVANTAGE_API_KEY (only for the selected provider).
+#   Massive free tier is personal-use only: check the terms before enabling it on a public repo.
 # Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
 # between runs in the Actions cache only, and used for the build.
 # Deployment is intentionally not part of this workflow yet.
@@ -50,13 +51,15 @@ jobs:
       - name: Collect
         env:
           PRICE_PROVIDER: ${{ vars.PRICE_PROVIDER || 'none' }}
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
         run: npm run collect
 
       - run: npm run validate
       - run: npm test
       - run: npm run check
-      - run: npm run build
+      - name: Public build (no price-derived values; this is what gets deployed)
+        run: npm run build:public
 
       - name: Save price data
         uses: actions/cache/save@v4

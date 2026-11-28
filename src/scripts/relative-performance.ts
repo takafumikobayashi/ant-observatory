@@ -55,6 +55,7 @@ export function mountRelativePerformance(root: HTMLElement) {
     });
     const base = isPreview ? undefined : baseInput?.value || payload.defaultBase;
     let pal = 0;
+    let baseShown = '';
     for (const s of active) {
       if (hidden.has(s.category)) continue;
       const isSubject = s.id === payload.subjectId || (isPreview && s.id === 'SAMPLE0');
@@ -80,11 +81,23 @@ export function mountRelativePerformance(root: HTMLElement) {
             .map((m) => ({ time: m.date as Time, position: 'aboveBar' as const, color: css('--accent'), shape: 'circle' as const, size: m.importance >= 3 ? 1 : 0.6, text: '' })),
         );
       }
+      // The rebased base is the first trading day on/after the chosen date.
+      if (isSubject || !baseShown) baseShown = pts[0].date;
       const last = pts.at(-1)!.value;
+      const chg = last / 100 - 1;
       const item = document.createElement('span');
       item.className = 'item';
-      item.innerHTML = `<span class="sw" style="background:${color}"></span>${s.name}<span class="val">${last.toFixed(1)}</span>`;
+      item.innerHTML =
+        `<span class="sw" style="background:${color}"></span>${s.name}` +
+        `<span class="val">${last.toFixed(1)}</span>` +
+        `<span class="chg ${chg > 0 ? 'pos' : chg < 0 ? 'neg' : ''}">（${chg > 0 ? '+' : ''}${(chg * 100).toFixed(1)}%）</span>`;
       legend.appendChild(item);
+    }
+    if (baseShown) {
+      const head = document.createElement('span');
+      head.className = 'base';
+      head.textContent = `指数：${baseShown.replaceAll('-', '/')} の終値＝100（株価ではありません）`;
+      legend.prepend(head);
     }
     chart.timeScale().fitContent();
   };

@@ -43,6 +43,16 @@ export const ja = {
     corporate: 'コーポレート（IPO等）',
     other: 'その他',
   } satisfies Record<EventCategory, string>,
+  public: {
+    title: '公開版では株価からの独自計算値を掲載していません',
+    short: '騰落率・ドローダウンなどは公開版では非掲載です。株価はTradingViewのチャートで確認できます。',
+    body: '分析に使う株価データの提供元（Massive 無料プラン）は個人利用に限られるため、公開版ではIPO価格からの騰落率・相対パフォーマンス・相関・出来高の異常変動・イベント後リターンなど、株価から計算した値を表示していません。株価そのものはTradingViewのチャートで確認できます。',
+    badge: '公開版では非掲載',
+  },
+  lag: {
+    note: (date: string) =>
+      `独自計算の値は ${date} の終値時点です。分析用データの提供元（Massive 無料プラン）は終値の提供が翌日以降になるため、TradingViewの現在値より1営業日程度遅れることがあります。`,
+  },
   empty: {
     prices: '株価データ未取得',
     pricesHint: '分析用の株価データはまだ収集されていません。`npm run collect` でデータプロバイダを設定すると表示されます。株価そのものは上のTradingViewチャートで確認できます。',

@@ -6,10 +6,23 @@ import { ProviderNotConfiguredError, ProviderResponseError, type FetchLike, type
  * Free tier: API key required; daily request cap (see docs/DATA_SOURCES.md).
  * Uses unadjusted daily series (adjusted series is a premium endpoint).
  */
-export function createAlphaVantageProvider(apiKey: string | undefined, fetchImpl: FetchLike = fetch as unknown as FetchLike): PriceProvider {
+/**
+ * outputsize: "compact" = latest 100 trading days (free tier), "full" = 20+ years
+ * (may require a premium plan). Daily runs merge into stored files, so compact
+ * is enough once collection runs regularly.
+ */
+export type AlphaVantageOutputSize = 'compact' | 'full';
+
+export function createAlphaVantageProvider(
+  apiKey: string | undefined,
+  fetchImpl: FetchLike = fetch as unknown as FetchLike,
+  outputSize: AlphaVantageOutputSize = 'compact',
+): PriceProvider {
   return {
     id: 'alphavantage',
     name: 'Alpha Vantage',
+    // TIME_SERIES_DAILY does not serve the VIX index or FX pairs.
+    unsupportedCategories: ['volatility', 'fx'],
     terms: {
       freeTier: 'Free API key; limited daily requests',
       rateLimit: '25 requests/day on free tier (as documented at time of writing — re-check)',
@@ -19,7 +32,7 @@ export function createAlphaVantageProvider(apiKey: string | undefined, fetchImpl
     isConfigured: () => Boolean(apiKey),
     async fetchDaily({ symbol, from }) {
       if (!apiKey) throw new ProviderNotConfiguredError('ALPHAVANTAGE_API_KEY is not set');
-      const url = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(symbol)}&outputsize=full&apikey=${encodeURIComponent(apiKey)}`;
+      const url = `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(symbol)}&outputsize=${outputSize}&apikey=${encodeURIComponent(apiKey)}`;
       const res = await fetchImpl(url);
       if (!res.ok) throw new ProviderResponseError(`Alpha Vantage HTTP ${res.status}`);
       const bars = parseAlphaVantageDaily(await res.json()).filter((b) => !from || b.date >= from);

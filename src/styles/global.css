@@ -146,6 +146,7 @@ code { font-family: var(--font-mono); font-size: 0.88em; background: var(--surfa
 .badge.missing { color: var(--muted); border-style: dashed; }
 .badge.planned { color: var(--muted); }
 .badge.blocked { color: var(--warn); }
+.badge.private { color: var(--muted); border-style: dashed; }
 .chip { font-size: 0.72rem; padding: 1px 8px; border-radius: 3px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
 .chip.accent { background: var(--accent-soft); color: var(--accent-ink); }
 

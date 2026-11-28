@@ -24,7 +24,11 @@ const config = { width: '100%', height: '100%', symbolsGroups, showSymbolLogo: t
 <style>
   .tv-frame { height: var(--h); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--surface); position: relative; }
   .tv-fallback { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; }
+  .tv-frame:has(iframe) .tv-fallback { display: none; }
   .tv-frame :global(.tradingview-widget-container) { position: relative; z-index: 1; height: 100%; }
+  /* Transparent widgets: if the iframe's color-scheme differs from the page's,
+     browsers paint an opaque (white) backdrop behind it in dark mode. */
+  .tv-frame :global(iframe) { color-scheme: normal; }
   .tv-credit { font-size: 0.7rem; text-align: right; margin-top: 4px; }
   .tv-credit a { color: var(--muted); }
 </style>

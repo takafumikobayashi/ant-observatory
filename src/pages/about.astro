@@ -9,7 +9,8 @@ const dataSources = [
   { name: 'Anthropic 公式ニュース・IR', use: 'IPO条件、公式イベント', status: '利用中', url: 'https://www.anthropic.com/news' },
   { name: 'SEC EDGAR', use: 'S-1 / 424B4 / 10-Q / 10-K / Form 4 等', status: '利用中（手動確認）', url: 'https://www.sec.gov/edgar/search/' },
   { name: 'TradingView Widgets', use: '株価チャート・相場一覧の表示のみ', status: '利用中', url: 'https://www.tradingview.com/widget-docs/' },
-  { name: 'Alpha Vantage', use: '分析用の日次株価（候補）', status: '実装済み・未稼働（APIキー未設定）', url: 'https://www.alphavantage.co/' },
+  { name: 'Massive（旧 Polygon.io）', use: '個人の分析用の日次株価（公開版では不使用）', status: '個人の分析用のみ', url: 'https://massive.com/' },
+  { name: 'Alpha Vantage', use: '分析用の日次株価（予備）', status: '実装済み・未稼働', url: 'https://www.alphavantage.co/' },
   { name: 'npm Registry Downloads API', use: 'Claude Code・TypeScript SDK のダウンロード数', status: '利用中（日次・自動取得）', url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md' },
   { name: 'GitHub REST API', use: '関連プロジェクト動向', status: '計画中', url: 'https://docs.github.com/rest' },
 ];
@@ -42,6 +43,12 @@ const dataSources = [
       </table>
     </div>
     <p class="muted small">各APIの無償利用条件・取得制限・再配布条件はリポジトリの docs/DATA_SOURCES.md に記録しています。</p>
+  </section>
+
+  <section class="section panel" id="public-build">
+    <h3>公開版と分析用の違い</h3>
+    <p class="body">{t.public.body}</p>
+    <p class="body">この公開版に掲載しているのは、公式発表・SEC EDGAR などの一次情報、npm のダウンロード数などの公開データ、TradingView のウィジェットです。下の「主な分析方法」にある計算は、運営者が個人の分析用としてのみ行っています。</p>
   </section>
 
   <section class="section panel">

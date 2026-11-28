@@ -4,7 +4,8 @@
  * Uses collected price data only. With no data, shows an empty state and an
  * opt-in UI preview with clearly fictional series (never real tickers).
  */
-import { universe, prices, firstTradingDate, events, subject } from '../lib/data';
+import { universe, prices, firstTradingDate, events, subject, isPublicBuild } from '../lib/data';
+import PublicNotice from './PublicNotice.astro';
 import { t } from '../i18n/ja';
 import EmptyState from './EmptyState.astro';
 import KindBadge from './KindBadge.astro';
@@ -27,7 +28,8 @@ const payload = { series, markers, defaultBase: firstTradingDate, subjectId: sub
 const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().at(-1);
 ---
 
-<div class="relperf" data-relperf data-has-data={hasData ? '1' : '0'}>
+{isPublicBuild ? <PublicNotice /> : (
+<div class="relperf" data-relperf data-price-derived data-has-data={hasData ? '1' : '0'}>
   {hasData && (
     <div class="controls rp-controls">
       <label class="muted" for="rp-base">基準日</label>
@@ -55,7 +57,7 @@ const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().
   <div class="panel-foot">
     {hasData ? (
       <>
-        <KindBadge kind="measured" /> 日次終値（調整後終値がある場合はそれを使用）を基準日=100に指数化。最終取得 {retrieved?.slice(0, 16)}。VIX・為替は水準指標のため除外。
+        <KindBadge kind="measured" /> 表示している値は株価ではなく、基準日の終値を100とした指数です（例：90.0 は基準日の終値から −10%、110.0 は +10%）。基準日が休場日の場合は直後の営業日を使います。日次終値（調整後終値がある場合はそれを使用）。最終取得 {retrieved?.slice(0, 16)}。VIX・為替は水準指標のため除外。
       </>
     ) : (
       <span data-rp-note>株価分析用データは未収集です。プレビューは描画確認用の架空系列で、実在銘柄・実際の値動きとは一切関係ありません。</span>
@@ -63,8 +65,10 @@ const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().
   </div>
   <script type="application/json" data-rp-payload set:html={JSON.stringify(payload)} />
 </div>
+)}
 
 <script>
+  // No-op in the public build: no [data-relperf] element is rendered.
   import { mountRelativePerformance } from '../scripts/relative-performance';
   document.querySelectorAll<HTMLElement>('[data-relperf]').forEach(mountRelativePerformance);
 </script>
@@ -81,4 +85,8 @@ const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().
   .rp-legend :global(.item) { display: inline-flex; gap: 6px; align-items: center; }
   .rp-legend :global(.sw) { width: 14px; height: 3px; border-radius: 2px; }
   .rp-legend :global(.val) { font-family: var(--font-mono); color: var(--ink-2); }
+  .rp-legend :global(.chg) { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
+  .rp-legend :global(.chg.pos) { color: var(--pos); }
+  .rp-legend :global(.chg.neg) { color: var(--neg); }
+  .rp-legend :global(.base) { flex-basis: 100%; color: var(--muted); font-size: 0.74rem; }
 </style>

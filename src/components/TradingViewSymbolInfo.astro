@@ -1,0 +1,32 @@
+---
+/**
+ * TradingView Symbol Info widget: latest price and change, rendered by
+ * TradingView (display only — the value cannot be read back or used in
+ * calculations). Used for "the current price" in both builds.
+ */
+interface Props { symbol: string; height?: number }
+const { symbol, height = 220 } = Astro.props;
+const config = { symbol, width: '100%', locale: 'ja', colorTheme: 'light', isTransparent: true };
+const href = `https://www.tradingview.com/symbols/${symbol.replace(':', '-')}/`;
+---
+<div class="tv-frame tv-symbol" style={`--h:${height}px`} data-tv-symbol-info data-config={JSON.stringify(config)}>
+  <div class="tv-fallback muted">現在値を読み込み中… 表示されない場合は <a href={href} target="_blank" rel="noopener noreferrer">TradingViewで {symbol} を開く</a></div>
+</div>
+<div class="tv-credit"><a href={href} target="_blank" rel="noopener noreferrer nofollow">Price by TradingView（遅延の場合あり）</a></div>
+<script>
+  import { mountTradingView } from '../scripts/tradingview';
+  document.querySelectorAll<HTMLElement>('[data-tv-symbol-info]').forEach((el) =>
+    mountTradingView(el, 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js'),
+  );
+</script>
+<style>
+  .tv-frame { height: var(--h); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--surface); position: relative; }
+  .tv-fallback { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; padding: 0 12px; text-align: center; }
+  .tv-frame:has(iframe) .tv-fallback { display: none; }
+  .tv-frame :global(.tradingview-widget-container) { position: relative; z-index: 1; height: 100%; }
+  /* Transparent widgets: if the iframe's color-scheme differs from the page's,
+     browsers paint an opaque (white) backdrop behind it in dark mode. */
+  .tv-frame :global(iframe) { color-scheme: normal; }
+  .tv-credit { font-size: 0.7rem; text-align: right; margin-top: 4px; }
+  .tv-credit a { color: var(--muted); }
+</style>

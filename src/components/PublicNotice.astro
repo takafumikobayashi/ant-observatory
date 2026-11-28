@@ -1,0 +1,19 @@
+---
+/** Shown in the public build where price-derived analysis would be. */
+import { t } from '../i18n/ja';
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+---
+<div class={`public-notice ${compact ? 'compact' : ''}`} data-public-notice>
+  <div class="pn-title">{t.public.title}</div>
+  {!compact && <p>{t.public.body}</p>}
+  {compact && <p>{t.public.short}</p>}
+  <a href="/about/#public-build" class="small">詳しく →</a>
+</div>
+<style>
+  .public-notice { border: 1px dashed var(--rule); border-radius: 8px; padding: 14px 16px; background: var(--surface); font-size: 0.84rem; color: var(--ink-2); }
+  .public-notice p { margin: 6px 0 8px; }
+  .pn-title { font-weight: 500; color: var(--ink); }
+  .compact { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .small { font-size: 0.78rem; }
+</style>

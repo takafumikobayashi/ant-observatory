@@ -10,11 +10,13 @@
 - イベントタイムライン：公式発表6件（S-1非公開提出〜IPOクロージング）、分類フィルタ、イベント後リターン表（ビルド時算出）、分類別集計表
 - 分析関数：指数化、騰落率、ドローダウン、超過リターン、相関マトリクス、イベント後リターン、要約統計、出来高異常
 - JSON Schema 8種 + 整合性検証（出典ID、銘柄ID、サンプル混入拒否、測定値の出典必須）
-- 収集インターフェース：`PriceProvider`、`none`（既定）、Alpha Vantage アダプタ、マージ保存
+- 収集インターフェース：`PriceProvider`、`none`（既定）、**Massive アダプタ（推奨）**、Alpha Vantage アダプタ（予備、`ALPHAVANTAGE_OUTPUTSIZE` 既定 compact）。同一取得元のみマージし、取得元が変わったらファイルを置換
 - npm ダウンロード数コレクタ（`@anthropic-ai/claude-code`・`@anthropic-ai/sdk`、2025-01-01〜、差分取得・欠測を null で保存）と Technology ページの表示（最新日・7日/28日合計・前期比・7日移動平均チャート）
 - GitHub Actions：`daily.yml`（平日 22:47 UTC に collect → validate → test → check → build → `data/metrics` に変更があればコミット）、`ci.yml`（push/PR で検証）
 - 株価ファイルは Git 管理外（`.gitignore`）、CI では Actions キャッシュで保持
-- テスト 54件（Vitest）、`astro check` 0 エラー、ビルド成功
+- 公開用ビルド（`npm run build:public`）：株価データと計算値を除外し、TradingView の比較チャートと説明に置き換える。`dist/` を自動検査。CI・日次ワークフローは公開用ビルドを使う
+- 現在値は両ビルドとも TradingView Symbol Info ウィジェットで表示（Overview・Market）。独自計算値は「○月○日終値時点」と明記して併記
+- テスト 69件（Vitest）、`astro check` 0 エラー、ビルド成功
 - ライト/ダーク、390px 幅で横スクロールなし
 
 ## 未実装・データ待ち
@@ -22,23 +24,24 @@
 - Technology の npm 以外の指標、Fundamentals / Share Structure の時系列指標（`planned` のみ）
 - Daily Brief 生成（Claude Haiku 5.5 で開始する方針を決定。ROADMAP Phase 3 参照）
 - ニュース自動収集
-- デプロイ（Cloudflare Pages 等）。公開方針の確定後に追加
+- デプロイ（Cloudflare Pages 等）。公開用ビルド（`dist/`）を配信する前提。デプロイ先の決定待ち
 - 収集ログ（`data/collection-log.json`）
 
 ## 既知の制約・注意
+- Massive 無料プランの終値は翌日以降に提供される（2026-11-27 分は同日 ET 20:00 時点で未提供）。現在値は TradingView で表示し、独自計算値（騰落率等）だけが1営業日程度遅れることがある。Overview・Market に注記している。提供時刻を確認したら README の取得タイミングを更新する
 - npm API は一部の日に0を返す（2026-10-14、10-19、10-20）。集計欠損とみなし null で保存している
 - 2026-11-27 22:30 UTC の初回定期実行は開始されなかった（混雑による遅延・取りこぼしと推定。原因は未確定）。毎時0分・30分の集中を避けて 22:47 UTC に変更。収集データに変化がない日は `retrievedAt` も更新せず、コミットしない
 - 定期実行は main（デフォルトブランチ）上のワークフローだけが対象。develop での変更は main にマージされるまで定期実行に反映されない
 - GitHub Actions の定期実行は混雑時に遅れることがある。公開リポジトリでは60日間活動がないと定期実行が自動停止する（日次コミットがあれば継続）
 - `daily.yml` は main へ直接 push する。ブランチ保護を設定する場合は調整が必要
 - ロックアップ解除日は未確認（`null`）。424B4 本文を確認して登録すること
-- Alpha Vantage 無料枠はリクエスト上限が小さく、16銘柄を毎日更新すると上限に近い。再配布条件も要確認
+- Alpha Vantage 無料枠は1日25回で、16銘柄の毎日更新では上限に近い（予備扱い）。Massive 無料枠は1分5回で、全銘柄の取得に約3分かかる
 - TradingView ウィジェットは外部スクリプト。オフラインでは表示されない（フォールバックリンクあり）
 - Astro 7 の `astro preview` はデーモンとして起動する（停止: `npx astro preview stop`）
 - npm 12 は依存パッケージの install script を既定でブロックする。現状ビルドに支障なし
 
 ## 次の作業候補（優先順）
-1. 株価プロバイダの規約確認・確定 → `npm run collect` で初回収集
+1. Massive の APIキー取得 → `PRICE_PROVIDER=massive` で初回収集（ANT の取得可否を確認）。公開サイトでの利用は規約上不可（個人利用のみ）
 2. 424B4 からロックアップ・株式数・財務データの登録
 3. SEC EDGAR 財務データ（XBRL companyfacts）コレクタ
 4. イベント候補の半自動収集（Anthropic公式ニュース・EDGAR新着 → 確認待ちリスト）

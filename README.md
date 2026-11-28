@@ -22,22 +22,30 @@ APIキーなしで全ページを確認できます（分析用の株価デー�
 | コマンド | 内容 |
 |---|---|
 | `npm run dev` | 開発サーバー |
-| `npm run build` | 静的ビルド（`dist/`） |
+| `npm run build` | 静的ビルド（`dist/`）。自分用：株価からの計算値をすべて表示 |
+| `npm run build:public` | 公開用ビルド。株価データとその計算値を含めず、TradingViewの表示に置き換える。最後に `dist/` を検査 |
 | `npm run preview` | ビルド結果のプレビュー |
 | `npm test` | テスト（Vitest） |
 | `npm run check` | 型チェック（astro check） |
 | `npm run validate` | `data/` の JSON Schema・整合性検証 |
 | `npm run collect` | データ収集。`--task=prices,npm`（既定は両方）。株価は `.env` でプロバイダ設定（既定は取得しない）、npmダウンロード数はキー不要 |
 
-## 株価データの収集（任意）
+## 株価データの収集（任意・自分のPCでの分析用）
+
+取得元は1つだけ使います。推奨は Massive（無料プラン：1分5回・過去2年・終値確定後のデータ・個人利用のみ）。
 
 ```bash
 cp .env.example .env
-# PRICE_PROVIDER=alphavantage と ALPHAVANTAGE_API_KEY を設定
-npm run collect -- --only=ANT,QQQ
-npm run validate && npm run build
+# .env: PRICE_PROVIDER=massive と MASSIVE_API_KEY を設定
+npm run collect -- --task=prices --only=ANT,NDX   # まず2銘柄で確認（--only は銘柄ID。NDX の取得シンボルは QQQ）
+npm run collect -- --task=prices                  # 全銘柄（1分5回の制限に合わせて自動で待つため約3分）
+npm run validate && npm run build && npm run preview
 ```
-利用条件は `docs/DATA_SOURCES.md` を確認してください。株価ファイル（`data/prices/*.json`）は再配布条件が未確認のため、Gitにはコミットしません（`.gitignore` 済み）。
+- **取得のタイミング**：Massive 無料プランは、終値の提供が翌日以降になります（2026-11-27 は米国東部時間 20:00 の時点でも当日分が未提供でした。正確な提供時刻は未確認）。前営業日の終値まで確実に取るには、**米国東部時間の翌朝以降（日本時間ではその日の夜以降）** に実行してください。それより早く実行しても失敗はせず、取れた日付までが保存されます。
+- そのため、画面上の株価からの計算値は TradingView のチャートより1営業日程度遅れることがあります（画面に注記あり）。最新の株価は TradingView で確認してください。
+- VIX・USD/JPY は株式プランの対象外のため自動でスキップします。
+- 取得元を切り替えたときは `data/prices/*.json` を削除してから取り直してください（別の取得元のファイルは混ぜずに置き換えます）。
+- 株価ファイルは再配布条件の都合で Git にコミットしません（`.gitignore` 済み）。利用条件は `docs/DATA_SOURCES.md` を参照。
 
 ## npm ダウンロード数の収集
 
@@ -45,10 +53,22 @@ npm run validate && npm run build
 npm run collect -- --task=npm   # data/metrics/technology.json を差分更新（直近3日は再取得）
 ```
 
+## 公開用ビルドと自分用ビルド
+
+分析用の株価（Massive 無料プラン）は個人利用に限られるため、ビルドを2種類に分けています。
+
+| | `npm run build`（自分用） | `npm run build:public`（公開用） |
+|---|---|---|
+| TradingView のチャート・相場一覧 | 表示 | 表示 |
+| IPO情報・イベント・npm ダウンロード数 | 表示 | 表示 |
+| 騰落率・ドローダウン・相対パフォーマンス・相関・出来高異常・イベント後リターン | 表示 | **非掲載**（説明と TradingView の比較チャートに置き換え） |
+
+公開用ビルドは `PUBLIC_BUILD=1` で株価データを一切読み込まず、最後に `scripts/verify-public-dist.ts` で `dist/` に株価データや計算値が含まれていないことを検査します（含まれていればビルド失敗）。デプロイには必ず公開用ビルドを使います。
+
 ## 自動実行（GitHub Actions）
 
-- `.github/workflows/daily.yml`：平日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build を実行し、`data/metrics/` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
-- `.github/workflows/ci.yml`：push / pull request ごとに validate → test → check → build。
+- `.github/workflows/daily.yml`：平日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build:public を実行し、`data/metrics/` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
+- `.github/workflows/ci.yml`：push / pull request ごとに validate → test → check → build → build:public。
 - リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。
 - デプロイ手順は含めていません（公開方針の確定後に追加）。
 

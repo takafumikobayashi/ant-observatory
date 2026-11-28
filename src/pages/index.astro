@@ -5,7 +5,9 @@ import TradingViewChart from '../components/TradingViewChart.astro';
 import RelativePerformance from '../components/RelativePerformance.astro';
 import EventTimeline from '../components/EventTimeline.astro';
 import KindBadge from '../components/KindBadge.astro';
-import { company, resolveSources, subjectSnapshot, ipoPrice, technology, fundamentals, briefs, pricedIds, universe } from '../lib/data';
+import PublicNotice from '../components/PublicNotice.astro';
+import TradingViewSymbolInfo from '../components/TradingViewSymbolInfo.astro';
+import { company, resolveSources, subjectSnapshot, ipoPrice, technology, fundamentals, briefs, pricedIds, universe, isPublicBuild } from '../lib/data';
 import { fmtDate, fmtPct, fmtUsd, fmtInt, signClass } from '../lib/format';
 import { t } from '../i18n/ja';
 
@@ -15,7 +17,7 @@ const src = (k: string) => resolveSources(L[k].sources);
 const priced = pricedIds().length;
 
 const modules = [
-  { href: '/market/', en: 'Market', ja: '市場・株価', desc: '相対パフォーマンス、ドローダウン、相関、出来高異常', status: priced ? `${priced}/${universe.length} 銘柄の株価データ` : '株価データ未取得（TradingView表示のみ）', ready: priced > 0 },
+  { href: '/market/', en: 'Market', ja: '市場・株価', desc: '相対パフォーマンス、ドローダウン、相関、出来高異常', status: isPublicBuild ? 'TradingViewで表示（独自計算値は公開版では非掲載）' : priced ? `${priced}/${universe.length} 銘柄の株価データ` : '株価データ未取得（TradingView表示のみ）', ready: priced > 0, private: isPublicBuild },
   { href: '/events/', en: 'Events', ja: 'イベント', desc: 'AI関連イベントと株価の時系列比較', status: 'IPO関連の公式イベントを登録済み', ready: true },
   { href: '/technology/', en: 'Technology', ja: '技術・普及', desc: 'npm、検索動向、モデル利用動向など普及の代理指標', status: technology.series.length ? `${technology.series.length} 指標を収集中（npm）· ${technology.planned.length} 指標を計画中` : `${technology.planned.length} 指標を計画中`, ready: technology.series.length > 0 },
   { href: '/fundamentals/', en: 'Fundamentals', ja: '企業成長', desc: '売上・利益率・キャッシュフロー・バリュエーション', status: `${fundamentals.series.length} 指標を収集中 · ${fundamentals.planned.length} 指標を計画中`, ready: fundamentals.series.length > 0 },
@@ -50,34 +52,49 @@ const modules = [
   <section class="section">
     <div class="section-head">
       <h2>株価 <span class="mono muted">NASDAQ:ANT</span></h2>
-      <span class="muted small">チャート表示：TradingView（分析計算には使用していません）</span>
+      <span class="muted small">チャート・現在値：TradingView（分析計算には使用していません）</span>
     </div>
     <div class="grid grid-3 chart-row">
-      <div class="span-2"><TradingViewChart symbol={L.tradingViewSymbol} height={440} /></div>
-      <div class="grid side-stats">
-        {snap ? (
-          <>
-            <Stat label={`終値（${snap.lastDate}）`} value={fmtUsd(snap.lastClose)} sub={`前日比 ${fmtPct(snap.dayChange)}`} kind="measured" tone={signClass(snap.dayChange)} />
-            <Stat label="IPO価格からの騰落率" value={fmtPct(snap.sinceIpo)} sub={`公開価格 ${fmtUsd(ipoPrice)} 比`} kind="measured" tone={signClass(snap.sinceIpo)} />
+      <div class="span-2 chart-cell"><TradingViewChart symbol={L.tradingViewSymbol} height={420} fill /></div>
+      <div class="side">
+        <TradingViewSymbolInfo symbol={L.tradingViewSymbol} />
+        {isPublicBuild ? (
+          <PublicNotice compact />
+        ) : snap ? (
+          <div class="side-calc" data-price-derived>
+            <div class="calc-head small muted">独自計算（{fmtDate(snap.lastDate)}終値時点）</div>
+            <Stat label="IPO価格からの騰落率" value={fmtPct(snap.sinceIpo)} sub={`公開価格 ${fmtUsd(ipoPrice)} → 終値 ${fmtUsd(snap.lastClose)}`} kind="measured" tone={signClass(snap.sinceIpo)} />
             <Stat label="上場来高値からのドローダウン" value={fmtPct(snap.drawdown.drawdown)} sub={`終値ベース高値 ${fmtUsd(snap.drawdown.peak)}（${snap.drawdown.peakDate}）`} kind="measured" tone={signClass(snap.drawdown.drawdown)} />
-          </>
+          </div>
         ) : (
-          <>
+          <div class="side-calc">
             <Stat label="IPO価格からの騰落率" value={t.empty.prices} sub="分析用株価データの収集後に算出" kind="missing" />
             <Stat label="上場来高値からのドローダウン" value={t.empty.prices} sub="終値ベースで算出予定" kind="missing" />
-            <Stat label="NASDAQ-100に対する超過リターン" value={t.empty.prices} sub="上場日起点・QQQを代理指標に使用予定" kind="missing" />
-          </>
+          </div>
         )}
       </div>
     </div>
+    {snap && !isPublicBuild && <p class="muted small lag-note" data-price-derived>{t.lag.note(snap.lastDate)}</p>}
   </section>
 
   <section class="section">
-    <div class="section-head">
-      <h2>相対パフォーマンス（基準日=100）</h2>
-      <a href="/market/" class="small">Marketで詳しく見る →</a>
-    </div>
-    <div class="panel"><RelativePerformance compact height={320} /></div>
+    {isPublicBuild ? (
+      <>
+        <div class="section-head">
+          <h2>NASDAQ-100との比較</h2>
+          <span class="muted small">TradingViewウィジェット（比較表示）</span>
+        </div>
+        <TradingViewChart symbol={L.tradingViewSymbol} height={360} compareSymbols={['NASDAQ:NDX']} />
+      </>
+    ) : (
+      <>
+        <div class="section-head">
+          <h2>相対パフォーマンス（基準日=100）</h2>
+          <a href="/market/" class="small">Marketで詳しく見る →</a>
+        </div>
+        <div class="panel"><RelativePerformance compact height={320} /></div>
+      </>
+    )}
   </section>
 
   <section class="section grid grid-3">
@@ -94,7 +111,7 @@ const modules = [
         {modules.map((m) => (
           <li>
             <a href={m.href} class="panel module">
-              <div class="module-head"><span><strong>{m.en}</strong> <span class="muted small">{m.ja}</span></span><KindBadge kind={m.ready ? 'measured' : 'missing'} /></div>
+              <div class="module-head"><span><strong>{m.en}</strong> <span class="muted small">{m.ja}</span></span><KindBadge kind={'private' in m && m.private ? 'private' : m.ready ? 'measured' : 'missing'} /></div>
               <div class="small">{m.desc}</div>
               <div class="small muted mono">{m.status}</div>
             </a>
@@ -112,7 +129,14 @@ const modules = [
   .br-sm { display: none; }
   @media (max-width: 640px) { .br-sm { display: inline; } }
   .small { font-size: 0.8rem; }
-  .side-stats { grid-template-rows: repeat(3, 1fr); }
+  .lag-note { margin: 26px 0 0; }
+  .chart-cell { position: relative; }
+  .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .side-calc { display: grid; gap: 10px; }
+  /* Keep the price widget at its full height; the public notice takes the rest. */
+  .side :global(.tv-frame) { flex-shrink: 0; }
+  .side :global([data-public-notice]) { flex: 1; height: auto; }
+  .calc-head { margin-top: 2px; }
   .modules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .module { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); padding: 12px 14px; transition: border-color 0.15s; }
   .module:hover { border-color: var(--accent); color: var(--ink); }

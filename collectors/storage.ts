@@ -13,13 +13,22 @@ export function priceFilePath(dataDir: string, instrumentId: string) {
   return join(dataDir, 'prices', `${instrumentId}.json`);
 }
 
+/**
+ * Write a price series, merging with stored bars from the SAME source.
+ * If the stored file came from a different provider (or symbol), it is
+ * replaced instead of merged: vendors differ in adjustment and close
+ * conventions, and provenance is per file, so mixing would be mislabeled.
+ */
 export function writePriceSeries(
   dataDir: string,
   args: { instrumentId: string; dataSymbol: string; currency: string; provenance: Provenance; bars: PriceBar[] },
-): PriceSeries {
+): { series: PriceSeries; replacedSource?: string } {
   const path = priceFilePath(dataDir, args.instrumentId);
-  const prev: PriceSeries | null = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+  const stored: PriceSeries | null = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
   if (args.provenance.valueKind === 'sample') throw new Error('Refusing to write sample data into data/prices');
+  const sameSource = stored && stored.provenance.source === args.provenance.source && stored.dataSymbol === args.dataSymbol;
+  const prev = sameSource ? stored : null;
+  const replacedSource = stored && !sameSource ? `${stored.provenance.source}:${stored.dataSymbol}` : undefined;
   const series: PriceSeries = {
     schemaVersion: 1,
     instrumentId: args.instrumentId,
@@ -30,5 +39,5 @@ export function writePriceSeries(
   };
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(series, null, 2) + '\n');
-  return series;
+  return { series, replacedSource };
 }

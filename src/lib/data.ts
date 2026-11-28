@@ -13,6 +13,9 @@ import briefsJson from '../../data/briefs/index.json';
 import type { DailyBrief, Fact, Instrument, MarketEvent, MetricsFile, PriceSeries, SourceRef, Category, EventCategory } from './types';
 import { drawdown, eventReturn, excessReturn, HORIZONS, rebase, returnFrom, correlationMatrix, volumeAnomalies, summarize, type Point } from './analysis';
 
+import { isPublicBuild, selectPriceModules } from './build-mode';
+
+export { isPublicBuild };
 const priceModules = import.meta.glob<PriceSeries>('../../data/prices/*.json', { eager: true, import: 'default' });
 
 export const sources: Record<string, SourceRef> = sourcesJson.sources;
@@ -36,8 +39,9 @@ export function resolveSources(ids: string[]): SourceRef[] {
   });
 }
 
+/** Empty in the public build (licensed data; see build-mode.ts). */
 export const prices: Record<string, PriceSeries> = Object.fromEntries(
-  Object.values(priceModules).map((p) => [p.instrumentId, p]),
+  selectPriceModules(priceModules, isPublicBuild).map((p) => [p.instrumentId, p]),
 );
 export const hasPrices = (id: string) => (prices[id]?.bars.length ?? 0) > 0;
 export const pricedIds = () => universe.map((u) => u.id).filter(hasPrices);
