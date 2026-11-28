@@ -8,7 +8,7 @@ const { compact = false } = Astro.props;
   <div class="pn-title">{t.public.title}</div>
   {!compact && <p>{t.public.body}</p>}
   {compact && <p>{t.public.short}</p>}
-  <a href="/about/#public-build" class="small">詳しく →</a>
+  <a href="/about/#public-build" class="small">{t.public.more}</a>
 </div>
 <style>
   .public-notice { border: 1px dashed var(--rule); border-radius: 8px; padding: 14px 16px; background: var(--surface); font-size: 0.84rem; color: var(--ink-2); }

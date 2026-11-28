@@ -26,6 +26,7 @@ const markers = events.filter((e) => e.instruments.includes(subject.id)).map((e)
 const categories = [...new Set(series.map((s) => s.category))];
 const payload = { series, markers, defaultBase: firstTradingDate, subjectId: subject.id, benchmark: 'NDX' };
 const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().at(-1);
+const latestDate = series.map((s) => s.bars.at(-1)?.date ?? '').sort().at(-1);
 ---
 
 {isPublicBuild ? <PublicNotice /> : (
@@ -33,7 +34,7 @@ const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().
   {hasData && (
     <div class="controls rp-controls">
       <label class="muted" for="rp-base">基準日</label>
-      <input id="rp-base" type="date" class="btn mono" value={firstTradingDate} min={firstTradingDate} data-rp-base />
+      <input id="rp-base" type="date" class="btn mono" value={firstTradingDate} min={firstTradingDate} max={latestDate} data-rp-base />
       {!compact && categories.map((c) => (
         <button type="button" class="btn" aria-pressed="true" data-rp-cat={c}>{t.category[c]}</button>
       ))}
@@ -57,7 +58,7 @@ const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().
   <div class="panel-foot">
     {hasData ? (
       <>
-        <KindBadge kind="measured" /> 表示している値は株価ではなく、基準日の終値を100とした指数です（例：90.0 は基準日の終値から −10%、110.0 は +10%）。基準日が休場日の場合は直後の営業日を使います。日次終値（調整後終値がある場合はそれを使用）。最終取得 {retrieved?.slice(0, 16)}。VIX・為替は水準指標のため除外。
+        <KindBadge kind="measured" /> {t.relperf.footnote(retrieved?.slice(0, 16) ?? '—')}
       </>
     ) : (
       <span data-rp-note>株価分析用データは未収集です。プレビューは描画確認用の架空系列で、実在銘柄・実際の値動きとは一切関係ありません。</span>
@@ -88,5 +89,6 @@ const retrieved = series.map((s) => prices[s.id].provenance.retrievedAt).sort().
   .rp-legend :global(.chg) { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
   .rp-legend :global(.chg.pos) { color: var(--pos); }
   .rp-legend :global(.chg.neg) { color: var(--neg); }
+  .rp-legend :global(.own-base) { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
   .rp-legend :global(.base) { flex-basis: 100%; color: var(--muted); font-size: 0.74rem; }
 </style>

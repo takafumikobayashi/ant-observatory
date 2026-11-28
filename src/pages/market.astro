@@ -15,11 +15,11 @@ import { fmtPct, fmtUsd, fmtInt, fmtDate, signClass } from '../lib/format';
 import { t } from '../i18n/ja';
 const snap = subjectSnapshot();
 ---
-<Base title="Market" description="Anthropic（NASDAQ:ANT）の株価を、AI関連銘柄や市場指数と並べて観測します。">
-  <PageHeader eyebrow="01 · Market" title="市場・株価分析" lead={isPublicBuild ? "ANTの値動きを、半導体・クラウド・競合・AIアプリケーション銘柄や市場指数と並べて観測します。チャートと相場一覧はTradingViewのウィジェットで表示しています。" : "ANTの値動きを、半導体・クラウド・競合・AIアプリケーション銘柄や市場指数と並べて観測します。チャート表示はTradingView、独自計算は別途収集した日次データで行います。"} />
+<Base title="Market" description={t.market.description}>
+  <PageHeader eyebrow="01 · Market" title="市場・株価分析" lead={isPublicBuild ? t.market.leadPublic : t.market.lead} />
 
 <section class="section">
-  <div class="section-head"><h2>現在値 <span class="mono muted">{company.listing.tradingViewSymbol}</span></h2><span class="muted small">TradingView（遅延の場合あり・分析計算には使用していません）</span></div>
+  <div class="section-head"><h2>{t.market.currentPrice} <span class="mono muted">{company.listing.tradingViewSymbol}</span></h2><span class="muted small">{t.market.currentPriceNote}</span></div>
   <TradingViewSymbolInfo symbol={company.listing.tradingViewSymbol} />
 </section>
 
@@ -27,7 +27,7 @@ const snap = subjectSnapshot();
   <section class="section"><PublicNotice /></section>
 ) : (
   <section class="section">
-    <div class="section-head"><h2>主要指標（独自計算）</h2><span class="muted small">{snap ? `${fmtDate(snap.lastDate)}終値時点・終値ベース` : "終値ベース・日次"}</span></div>
+    <div class="section-head"><h2>{t.market.statsTitle}</h2><span class="muted small">{snap ? t.market.statsAsOf(fmtDate(snap.lastDate)) : t.market.statsBasis}</span></div>
     <div class="grid grid-4" data-price-derived>
       {snap ? (
         <>
@@ -66,7 +66,7 @@ const snap = subjectSnapshot();
     <div class="panel">
       <h3>出来高の異常変動</h3>
       {snap && snap.volumeAnomalies.length ? (
-        <div class="table-wrap" data-price-derived><table class="data"><thead><tr><th>日付</th><th class="num">出来高</th><th class="num">z</th></tr></thead>
+        <div class="table-wrap" data-price-derived><table class="data"><thead><tr><th>{t.market.volume.date}</th><th class="num">{t.market.volume.volume}</th><th class="num">z</th></tr></thead>
           <tbody>{snap.volumeAnomalies.map((a) => <tr><td class="mono">{a.date}</td><td class="num mono">{fmtInt(a.volume)}</td><td class="num mono">{a.z.toFixed(2)}</td></tr>)}</tbody></table></div>
       ) : (
         <EmptyState title={snap ? '検出なし（または履歴不足）' : '株価データ未取得'} body="直近20営業日の対数出来高の平均・標準偏差に対し、当日の |z| ≥ 2.5 を異常として検出します。上場直後は履歴が不足するため算出されません。" />
