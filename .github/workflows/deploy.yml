@@ -12,9 +12,10 @@
 # price data or price-derived value reaches dist/).
 #
 # Every production deploy path (this file and daily.yml's deploy job) uses the
-# `deploy-production` concurrency group and scripts/deploy-if-fresh.sh, which
-# deploys only if the built commit is still the tip of main. Deploys therefore
-# never overlap, and an older build can never replace a newer deployment.
+# `deploy-production` concurrency group and builds the CURRENT tip of main when
+# the job starts (not the triggering commit). Deploys never overlap, a later run
+# never deploys an older main, and a pending run replaced by a newer one is
+# harmless because the newer run deploys the latest main (scripts/deploy-main.sh).
 name: Deploy
 
 on:
@@ -35,7 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The tip of main when this job starts (not necessarily github.sha).
       - uses: actions/checkout@v5
+        with:
+          ref: main
 
       - uses: actions/setup-node@v5
         with:
@@ -51,9 +55,9 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build:public
 
-      - name: Deploy if still the tip of main
+      - name: Deploy main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: scripts/deploy-if-fresh.sh "${{ github.sha }}"
+        run: scripts/deploy-main.sh

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const SCRIPT = resolve(import.meta.dirname, '..', 'scripts', 'deploy-if-fresh.sh');
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'init.defaultBranch=main', ...args], { cwd, encoding: 'utf8' }).trim();
+const SCRIPT = resolve(import.meta.dirname, '..', 'scripts', 'deploy-main.sh');
+const git = (cwd: string, ...args: string[]): string =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'init.defaultBranch=main', ...args], {
+    cwd,
+    encoding: 'utf8',
+  }).trim();
 
 /** origin (bare) with one commit on main, a clone, and a fake `npx` that records calls. */
 function setup() {
@@ -24,27 +27,56 @@ function setup() {
   const log = join(root, 'npx.log');
   writeFileSync(join(bin, 'npx'), `#!/usr/bin/env bash\necho "$@" >> ${JSON.stringify(log)}\n`);
   chmodSync(join(bin, 'npx'), 0o755);
-  const run = (sha: string) =>
-    execFileSync('bash', [SCRIPT, sha], { cwd: work, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
-  return { work, log, run, head: () => git(work, 'rev-parse', 'HEAD') };
+  const run = () =>
+    execFileSync('bash', [SCRIPT], { cwd: work, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const commitAndPush = (content: string) => {
+    writeFileSync(join(s.work, 'f'), content);
+    git(s.work, 'commit', '-qam', content);
+    git(s.work, 'push', '-q', 'origin', 'HEAD:main');
+  };
+  const s = { work, log, run, commitAndPush };
+  return s;
 }
 
-describe('deploy-if-fresh.sh', () => {
-  it('deploys when the built commit is the tip of main', () => {
+describe('deploy-main.sh', () => {
+  it('deploys when HEAD is the tip of main', () => {
     const s = setup();
-    const out = s.run(s.head());
-    expect(out).toMatch(/Deploying/);
+    expect(s.run()).toMatch(/Deploying .* \(main\)/);
     expect(readFileSync(s.log, 'utf8')).toMatch(/wrangler@4\.161\.0 deploy/);
   });
 
-  it('skips an older build after main has moved on', () => {
+  it('still deploys (never skips) when main advanced during the run', () => {
     const s = setup();
-    const old = s.head();
-    writeFileSync(join(s.work, 'f'), '2');
-    git(s.work, 'commit', '-qam', 'b');
-    git(s.work, 'push', '-q', 'origin', 'HEAD:main');
-    const out = s.run(old);
-    expect(out).toMatch(/skipping deploy of older build/);
+    const built = git(s.work, 'rev-parse', 'HEAD');
+    s.commitAndPush('2'); // main moves on …
+    git(s.work, 'checkout', '-q', built); // … while this run built the older tip
+    const out = s.run();
+    expect(out).toMatch(/main advanced/);
+    expect(readFileSync(s.log, 'utf8')).toMatch(/deploy/);
+  });
+
+  it('works from a shallow checkout (as in GitHub Actions) when main advanced', () => {
+    const s = setup();
+    const originUrl = `file://${git(s.work, 'remote', 'get-url', 'origin')}`;
+    const shallow = join(s.work, '..', 'shallow');
+    git(join(s.work, '..'), 'clone', '-q', '--depth', '1', '--branch', 'main', originUrl, shallow);
+    s.commitAndPush('3'); // main advances after the shallow checkout
+    const out = execFileSync('bash', [SCRIPT], {
+      cwd: shallow,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PATH: `${join(s.work, '..', 'bin')}:${process.env.PATH}` },
+    });
+    expect(out).toMatch(/main advanced/);
+    expect(readFileSync(s.log, 'utf8')).toMatch(/deploy/);
+  });
+
+  it('refuses to deploy a commit that is not on main', () => {
+    const s = setup();
+    git(s.work, 'checkout', '-q', '-b', 'side');
+    writeFileSync(join(s.work, 'f'), 'x');
+    git(s.work, 'commit', '-qam', 'side');
+    expect(() => s.run()).toThrow();
     expect(existsSync(s.log)).toBe(false);
   });
 });

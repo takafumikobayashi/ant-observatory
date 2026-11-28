@@ -25,7 +25,7 @@
 - Technology の npm 以外の指標、Fundamentals / Share Structure の時系列指標（`planned` のみ）
 - Daily Brief 生成（Claude Haiku 5.5 で開始する方針を決定。ROADMAP Phase 3 参照）
 - ニュース自動収集
-- 公開（Cloudflare Workers）：設定ファイル・ワークフローは準備済み（`wrangler.jsonc`、`deploy.yml`、`daily.yml` の `deploy` ジョブ。デプロイは同時実行グループ共有＋main 最新チェックで、古いビルドによる上書きを防止）。公開URLは https://ant-observatory.tariki-code.tokyo（Workers Custom Domain）。APIトークン・アカウントID・`DEPLOY_ENABLED` の設定待ち。未デプロイ
+- 公開（Cloudflare Workers）：設定ファイル・ワークフローは準備済み（`wrangler.jsonc`、`deploy.yml`、`daily.yml` の `deploy` ジョブ。デプロイは同時実行グループを共有し、各実行は開始時点の main の最新を公開する。古い内容での上書きも、待機中の実行の置き換えによる取りこぼしも起きない）。公開URLは https://ant-observatory.tariki-code.tokyo（Workers Custom Domain）。APIトークン・アカウントID・`DEPLOY_ENABLED` の設定待ち。未デプロイ
 - 収集ログ（`data/collection-log.json`）
 
 ## 既知の制約・注意

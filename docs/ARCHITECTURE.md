@@ -58,13 +58,13 @@ docs/                  設計書
 GitHub Actions（daily.yml, 平日 22:47 UTC）
   checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build:public
   → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
-  → データに変更があり DEPLOY_ENABLED=true なら、deploy ジョブがそのコミットを build:public してデプロイ
+  → データに変更があり DEPLOY_ENABLED=true なら、deploy ジョブが main の最新を build:public してデプロイ
 
 GitHub Actions（deploy.yml, main への push・手動）
-  checkout → npm ci → validate → test → build:public → deploy-if-fresh（main の最新なら wrangler deploy）
+  checkout（main の最新）→ npm ci → validate → test → build:public → deploy-main（wrangler deploy）
 
 デプロイの整合性：両ワークフローのデプロイは同時実行グループ `deploy-production` を共有し（同時に1件）、
-`scripts/deploy-if-fresh.sh` がビルド元コミット＝main の最新のときだけ公開する（古いビルドで上書きしない）。
+各実行は開始時点の main の最新をビルドして公開する。開始順に1件ずつなので古い main で上書きしない。待機中の実行が新しい実行に置き換えられても、置き換えた側が最新の main を公開する（`scripts/deploy-main.sh`。main の履歴にないコミットは公開しない）。
                                               │
                                      src/lib/data.ts が読み込み、
                                      src/lib/analysis.ts で派生値を算出

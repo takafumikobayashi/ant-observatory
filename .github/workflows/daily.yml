@@ -8,10 +8,11 @@
 #   Massive free tier is personal-use only: check the terms before enabling it on a public repo.
 # Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
 # between runs in the Actions cache only, and used for the build.
-# Deploy: when data changed and DEPLOY_ENABLED=true, the `deploy` job rebuilds
-# exactly the data commit and deploys it to Cloudflare Workers (setup: deploy.yml).
-# It shares the `deploy-production` concurrency group with deploy.yml and only
-# deploys if that commit is still the tip of main (scripts/deploy-if-fresh.sh).
+# Deploy: when data changed and DEPLOY_ENABLED=true, the `deploy` job builds the
+# latest main (which includes the data commit) and deploys it to Cloudflare
+# Workers (setup: deploy.yml). It shares the `deploy-production` concurrency
+# group with deploy.yml; see scripts/deploy-main.sh for why every deploy run
+# builds the current tip of main.
 name: Daily collect
 
 on:
@@ -35,7 +36,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
-      sha: ${{ steps.commit.outputs.sha }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -89,7 +89,6 @@ jobs:
           git commit -m "data: daily collection $(date -u +%F)"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -97,8 +96,8 @@ jobs:
           path: dist
           retention-days: 7
 
-  # Deploys the data commit. Commits pushed with GITHUB_TOKEN do not trigger
-  # deploy.yml, so the daily run deploys its own commit.
+  # Commits pushed with GITHUB_TOKEN do not trigger deploy.yml, so the daily
+  # run queues a deploy itself. Like deploy.yml, it deploys the current main.
   deploy:
     needs: collect
     if: needs.collect.outputs.changed == 'true' && vars.DEPLOY_ENABLED == 'true'
@@ -110,9 +109,10 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
+      # The tip of main when this job starts (includes the data commit).
       - uses: actions/checkout@v5
         with:
-          ref: ${{ needs.collect.outputs.sha }}
+          ref: main
 
       - uses: actions/setup-node@v5
         with:
@@ -126,9 +126,9 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build:public
 
-      - name: Deploy if still the tip of main
+      - name: Deploy main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: scripts/deploy-if-fresh.sh "${{ needs.collect.outputs.sha }}"
+        run: scripts/deploy-main.sh

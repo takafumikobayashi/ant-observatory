@@ -83,7 +83,7 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 | `deploy.yml` | main への push、手動実行 | validate → test → build:public → `wrangler deploy` |
 | `daily.yml` | 平日 22:47 UTC | データに変更があったときだけ、そのデータのコミットを build:public してデプロイ（`deploy` ジョブ） |
 
-どちらのデプロイも同じ同時実行グループ（`deploy-production`）で1件ずつ実行し、`scripts/deploy-if-fresh.sh` で「ビルドしたコミットが main の最新か」を確認してから公開します。main が先に進んでいれば、古いビルドは公開せずにスキップします（新しいコミットの実行が公開する）。古い内容で公開中のサイトが上書きされることはありません。
+どちらのデプロイも同じ同時実行グループ（`deploy-production`）で1件ずつ実行し、**実行開始時点の main の最新**をビルドして公開します（きっかけになったコミットではなく）。実行は開始順に1件ずつなので、後の実行が前の実行より古い main を公開することはありません。GitHub は待機中の実行を1件しか保持せず、新しく待機した実行が前の待機を置き換えますが、置き換えた側が最新の main を公開するので取りこぼしません（`scripts/deploy-main.sh`）。
 
 公開URL：**https://ant-observatory.tariki-code.tokyo**（`wrangler.jsonc` の Custom Domain。`astro.config.mjs` の `site` の既定値）
 
