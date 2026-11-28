@@ -16,6 +16,7 @@
 - 株価ファイルは Git 管理外（`.gitignore`）、CI では Actions キャッシュで保持
 - 公開用ビルド（`npm run build:public`）：株価データと計算値を除外し、TradingView の比較チャートと説明に置き換える。`dist/` を自動検査。CI・日次ワークフローは公開用ビルドを使う
 - 現在値は両ビルドとも TradingView Symbol Info ウィジェットで表示（Overview・Market）。独自計算値は「○月○日終値時点」と明記して併記
+- OGP / Twitter カード：全ページ共通で `public/og-image.jpg`（1200×630）。og:url・og:image は `astro.config.mjs` の `site` から絶対URLを生成（現在は仮のドメイン）
 - テスト 69件（Vitest）、`astro check` 0 エラー、ビルド成功
 - ライト/ダーク、390px 幅で横スクロールなし
 
@@ -28,6 +29,7 @@
 - 収集ログ（`data/collection-log.json`）
 
 ## 既知の制約・注意
+- `astro.config.mjs` の `site` は仮のドメイン。デプロイ先が決まったら変更しないと OGP の画像・URL が誤ったドメインを指す
 - Massive 無料プランの終値は翌日以降に提供される（2026-11-27 分は同日 ET 20:00 時点で未提供）。現在値は TradingView で表示し、独自計算値（騰落率等）だけが1営業日程度遅れることがある。Overview・Market に注記している。提供時刻を確認したら README の取得タイミングを更新する
 - npm API は一部の日に0を返す（2026-10-14、10-19、10-20）。集計欠損とみなし null で保存している
 - 2026-11-27 22:30 UTC の初回定期実行は開始されなかった（混雑による遅延・取りこぼしと推定。原因は未確定）。毎時0分・30分の集中を避けて 22:47 UTC に変更。収集データに変化がない日は `retrievedAt` も更新せず、コミットしない

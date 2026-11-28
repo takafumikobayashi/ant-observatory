@@ -8,6 +8,7 @@ export const ja = {
     catch: '株価のその先にある、AI企業の成長を観測する。',
     unofficial: '本サイトはAnthropic, PBCとは関係のない独立・非公式の観測サイトです。',
     disclaimer: '投資助言・推奨を目的としたものではありません。掲載情報の正確性・完全性は保証されません。投資判断はご自身の責任で行ってください。',
+    ogImageAlt: 'ANT Observatory — Beyond the stock price. 株価のその先にある、AI企業の成長を観測する。（イラストのチャートは装飾で、実際の株価ではありません）',
   },
   nav: [
     { href: '/', label: 'Overview', ja: '総合' },

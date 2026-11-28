@@ -97,15 +97,15 @@ const modules = [
     )}
   </section>
 
-  <section class="section grid grid-3">
-    <div class="span-2">
+  <section class="section grid grid-3 events-row">
+    <div class="span-2 col">
       <div class="section-head">
         <h2>最近のイベント</h2>
         <a href="/events/" class="small">すべてのイベント →</a>
       </div>
-      <div class="panel"><EventTimeline limit={4} showReturns={false} /></div>
+      <div class="panel col-fill"><EventTimeline limit={4} showReturns={false} /></div>
     </div>
-    <div>
+    <div class="col">
       <div class="section-head"><h2>観測モジュール</h2></div>
       <ul class="modules">
         {modules.map((m) => (
@@ -137,7 +137,14 @@ const modules = [
   .side :global(.tv-frame) { flex-shrink: 0; }
   .side :global([data-public-notice]) { flex: 1; height: auto; }
   .calc-head { margin-top: 2px; }
-  .modules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  /* Recent events | modules: both columns end at the same line. The shorter
+     side stretches (module cards share the extra height evenly). */
+  .col { display: flex; flex-direction: column; min-width: 0; }
+  .col > :global(.section-head) { min-height: 2.2em; }
+  .col-fill { flex: 1; }
+  .modules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; flex: 1; grid-auto-rows: 1fr; }
+  .modules li { display: flex; }
+  .modules li > .module { flex: 1; }
   .module { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); padding: 12px 14px; transition: border-color 0.15s; }
   .module:hover { border-color: var(--accent); color: var(--ink); }
   .module-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
