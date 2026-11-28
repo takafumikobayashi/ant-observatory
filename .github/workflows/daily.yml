@@ -8,7 +8,11 @@
 #   Massive free tier is personal-use only: check the terms before enabling it on a public repo.
 # Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
 # between runs in the Actions cache only, and used for the build.
-# Deployment is intentionally not part of this workflow yet.
+# Deploy: when data changed and DEPLOY_ENABLED=true, the `deploy` job builds the
+# latest main (which includes the data commit) and deploys it to Cloudflare
+# Workers (setup: deploy.yml). It shares the `deploy-production` concurrency
+# group with deploy.yml; see scripts/deploy-main.sh for why every deploy run
+# builds the current tip of main.
 name: Daily collect
 
 on:
@@ -30,6 +34,8 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -58,7 +64,9 @@ jobs:
       - run: npm run validate
       - run: npm test
       - run: npm run check
-      - name: Public build (no price-derived values; this is what gets deployed)
+      - name: Public build (checked here; the deploy job rebuilds the committed data)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build:public
 
       - name: Save price data
@@ -68,19 +76,59 @@ jobs:
           key: prices-${{ github.run_id }}
 
       - name: Commit public data
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/metrics
           if git diff --cached --quiet; then
             echo "No data changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git commit -m "data: daily collection $(date -u +%F)"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist
           retention-days: 7
+
+  # Commits pushed with GITHUB_TOKEN do not trigger deploy.yml, so the daily
+  # run queues a deploy itself. Like deploy.yml, it deploys the current main.
+  deploy:
+    needs: collect
+    if: needs.collect.outputs.changed == 'true' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      # The tip of main when this job starts (includes the data commit).
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Public build (no price-derived values)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run build:public
+
+      - name: Deploy main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: scripts/deploy-main.sh

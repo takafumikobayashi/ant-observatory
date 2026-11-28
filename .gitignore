@@ -12,3 +12,6 @@ data/prices/*.json
 
 # Local scratch (design drafts etc.)
 tmp/
+
+# Cloudflare Wrangler local state
+.wrangler/

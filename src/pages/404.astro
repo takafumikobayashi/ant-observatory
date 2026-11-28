@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { t } from '../i18n/ja';
+---
+<Base title={t.notFound.title}>
+  <PageHeader eyebrow="404" title={t.notFound.title} lead={t.notFound.body} />
+  <p><a href="/">{t.notFound.home}</a></p>
+</Base>

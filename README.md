@@ -72,6 +72,37 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 - リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。
 - デプロイ手順は含めていません（公開方針の確定後に追加）。
 
+## 公開（Cloudflare Workers）
+
+公開用ビルド（`npm run build:public`）の `dist/` を、Cloudflare Workers の静的アセットとして配信します。サーバー側のプログラムは動かしません。設定は `wrangler.jsonc`。
+
+**デプロイは GitHub Actions からだけ行います**（公開用ビルドの検査を通ったものだけが公開される）。
+
+| ワークフロー | タイミング | 内容 |
+|---|---|---|
+| `deploy.yml` | main への push、手動実行 | validate → test → build:public → `wrangler deploy` |
+| `daily.yml` | 平日 22:47 UTC | データに変更があったときだけ、そのデータのコミットを build:public してデプロイ（`deploy` ジョブ） |
+
+どちらのデプロイも同じ同時実行グループ（`deploy-production`）で1件ずつ実行し、**実行開始時点の main の最新**をビルドして公開します（きっかけになったコミットではなく）。実行は開始順に1件ずつなので、後の実行が前の実行より古い main を公開することはありません。GitHub は待機中の実行を1件しか保持せず、新しく待機した実行が前の待機を置き換えますが、置き換えた側が最新の main を公開するので取りこぼしません（`scripts/deploy-main.sh`）。
+
+公開URL：**https://ant-observatory.tariki-code.tokyo**（`wrangler.jsonc` の Custom Domain。`astro.config.mjs` の `site` の既定値）
+
+### 初回の設定（リポジトリの管理者が行う）
+1. `tariki-code.tokyo` のゾーン（DNS）が Cloudflare の同じアカウントで有効になっていることを確認する。初回デプロイ時に、wrangler が `ant-observatory` サブドメインの DNS レコードと証明書を自動で作る（同名の既存レコードがあると失敗するので、事前に削除しておく）。
+2. Cloudflare で API トークンを発行する（テンプレート「Edit Cloudflare Workers」。アカウントと `tariki-code.tokyo` ゾーンに限定する）。アカウント ID も控える。
+3. GitHub リポジトリの Settings → Secrets and variables → Actions で登録する。
+   - Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`
+   - Variables：`DEPLOY_ENABLED` = `true`（`SITE_URL` は任意。別のURLで公開するときだけ設定）
+4. Actions の「Deploy」を手動実行（Run workflow）する。
+
+`DEPLOY_ENABLED` が `true` でない間は、どのワークフローもデプロイしません。
+
+### ローカルでの確認（任意・アップロードしない）
+```bash
+npm run build:public
+npx wrangler@4.161.0 deploy --dry-run
+```
+
 ## ドキュメント
 
 - [AGENTS.md](AGENTS.md) — 開発エージェント向けルール
