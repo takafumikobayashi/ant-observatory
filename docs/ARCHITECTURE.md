@@ -4,7 +4,7 @@
 
 | 項目 | 採用 | 理由 |
 |---|---|---|
-| フレームワーク | **Astro 7（static output）** | 静的HTML出力・ゼロJSが基本、島単位でクライアントJS。Cloudflare Pages に無料で載る |
+| フレームワーク | **Astro 7（static output）** | 静的HTML出力・ゼロJSが基本、島単位でクライアントJS。Cloudflare Workers の静的アセットとして無料で配信できる |
 | 言語 | TypeScript（strict） | `astro check` で型検査 |
 | 株価表示 | TradingView Widgets | 表示専用。独自計算には使わない |
 | 独自チャート | Lightweight Charts 5 | 軽量・時系列特化・マーカー対応 |
@@ -12,7 +12,7 @@
 | 検証 | Ajv + 独自の整合性チェック | `npm run validate` |
 | テスト | Vitest | 分析関数・収集アダプタ・データ検証 |
 | 収集 | Node（tsx）スクリプト | GitHub Actions cron（`.github/workflows/daily.yml`）で平日の引け後に実行 |
-| ホスティング（予定） | Cloudflare Pages | 未デプロイ |
+| ホスティング | Cloudflare Workers（静的アセットのみ、`wrangler.jsonc`） | GitHub Actions から `wrangler deploy`。`DEPLOY_ENABLED` を有効にするまで未デプロイ |
 
 Cloudflare D1 は、データ量・更新頻度が JSON の Git 管理で扱えなくなった時点で検討する（Phase 3 以降）。
 
@@ -58,7 +58,10 @@ docs/                  設計書
 GitHub Actions（daily.yml, 平日 22:47 UTC）
   checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build:public
   → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
-  ※ デプロイは未実装。Cloudflare Pages の Git 連携を使う場合は、このコミットが再デプロイの契機になる。
+  → データに変更があり DEPLOY_ENABLED=true なら、公開用 dist を Cloudflare Workers にデプロイ
+
+GitHub Actions（deploy.yml, main への push・手動）
+  checkout → npm ci → validate → test → build:public（SITE_URL を使用）→ wrangler deploy
                                               │
                                      src/lib/data.ts が読み込み、
                                      src/lib/analysis.ts で派生値を算出

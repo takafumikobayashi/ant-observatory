@@ -72,6 +72,33 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 - リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。
 - デプロイ手順は含めていません（公開方針の確定後に追加）。
 
+## 公開（Cloudflare Workers）
+
+公開用ビルド（`npm run build:public`）の `dist/` を、Cloudflare Workers の静的アセットとして配信します。サーバー側のプログラムは動かしません。設定は `wrangler.jsonc`。
+
+**デプロイは GitHub Actions からだけ行います**（公開用ビルドの検査を通ったものだけが公開される）。
+
+| ワークフロー | タイミング | 内容 |
+|---|---|---|
+| `deploy.yml` | main への push、手動実行 | validate → test → build:public → `wrangler deploy` |
+| `daily.yml` | 平日 22:47 UTC | データに変更があったときだけ、build:public の結果をデプロイ |
+
+### 初回の設定（リポジトリの管理者が行う）
+1. Cloudflare のアカウントを作成する。
+2. Cloudflare で API トークンを発行する（テンプレート「Edit Cloudflare Workers」）。アカウント ID も控える。
+3. GitHub リポジトリの Settings → Secrets and variables → Actions で登録する。
+   - Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`
+   - Variables：`SITE_URL`（公開URL。例 `https://ant-observatory.<サブドメイン>.workers.dev` または独自ドメイン）、`DEPLOY_ENABLED` = `true`
+4. Actions の「Deploy」を手動実行（Run workflow）する。
+
+`DEPLOY_ENABLED` が `true` でない間は、どのワークフローもデプロイしません。`SITE_URL` は OGP・canonical の絶対URLに使います（未設定だと `deploy.yml` は失敗し、`daily.yml` はデプロイしません）。
+
+### ローカルでの確認（任意・アップロードしない）
+```bash
+SITE_URL=https://example.invalid npm run build:public
+npx wrangler@4.161.0 deploy --dry-run
+```
+
 ## ドキュメント
 
 - [AGENTS.md](AGENTS.md) — 開発エージェント向けルール

@@ -102,6 +102,11 @@ export const ja = {
     lead: 'AI関連のイベントを分類して時系列に記録し、発表後1・3・5・20営業日の騰落率とNASDAQ-100に対する超過リターンを算出します。リターンは株価データから自動計算し、手入力しません。',
     leadPublic: 'AI関連のイベントを分類し、公式発表への出典リンクとともに時系列で記録します。',
   },
+  notFound: {
+    title: 'ページが見つかりません',
+    body: 'お探しのページは移動または削除されたか、URLが間違っている可能性があります。',
+    home: 'トップへ戻る',
+  },
   about: {
     dataSources: [
       { name: 'Anthropic 公式ニュース・IR', use: 'IPO条件、公式イベント', status: '利用中', url: 'https://www.anthropic.com/news' },
