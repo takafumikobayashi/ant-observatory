@@ -8,8 +8,10 @@
 #   Massive free tier is personal-use only: check the terms before enabling it on a public repo.
 # Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
 # between runs in the Actions cache only, and used for the build.
-# Deploy: when data changed and DEPLOY_ENABLED=true, the public build is
-# deployed to Cloudflare Workers at the end (see deploy.yml for the setup).
+# Deploy: when data changed and DEPLOY_ENABLED=true, the `deploy` job rebuilds
+# exactly the data commit and deploys it to Cloudflare Workers (setup: deploy.yml).
+# It shares the `deploy-production` concurrency group with deploy.yml and only
+# deploys if that commit is still the tip of main (scripts/deploy-if-fresh.sh).
 name: Daily collect
 
 on:
@@ -31,6 +33,9 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      sha: ${{ steps.commit.outputs.sha }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -59,7 +64,7 @@ jobs:
       - run: npm run validate
       - run: npm test
       - run: npm run check
-      - name: Public build (no price-derived values; this is what gets deployed)
+      - name: Public build (checked here; the deploy job rebuilds the committed data)
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build:public
@@ -84,17 +89,46 @@ jobs:
           git commit -m "data: daily collection $(date -u +%F)"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy to Cloudflare Workers (only when data changed)
-        if: steps.commit.outputs.changed == 'true' && vars.DEPLOY_ENABLED == 'true'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
-        run: npx --yes wrangler@4.161.0 deploy
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist
           retention-days: 7
+
+  # Deploys the data commit. Commits pushed with GITHUB_TOKEN do not trigger
+  # deploy.yml, so the daily run deploys its own commit.
+  deploy:
+    needs: collect
+    if: needs.collect.outputs.changed == 'true' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.collect.outputs.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Public build (no price-derived values)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run build:public
+
+      - name: Deploy if still the tip of main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: scripts/deploy-if-fresh.sh "${{ needs.collect.outputs.sha }}"

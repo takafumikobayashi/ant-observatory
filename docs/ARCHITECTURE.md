@@ -58,10 +58,13 @@ docs/                  設計書
 GitHub Actions（daily.yml, 平日 22:47 UTC）
   checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build:public
   → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
-  → データに変更があり DEPLOY_ENABLED=true なら、公開用 dist を Cloudflare Workers にデプロイ
+  → データに変更があり DEPLOY_ENABLED=true なら、deploy ジョブがそのコミットを build:public してデプロイ
 
 GitHub Actions（deploy.yml, main への push・手動）
-  checkout → npm ci → validate → test → build:public→ wrangler deploy
+  checkout → npm ci → validate → test → build:public → deploy-if-fresh（main の最新なら wrangler deploy）
+
+デプロイの整合性：両ワークフローのデプロイは同時実行グループ `deploy-production` を共有し（同時に1件）、
+`scripts/deploy-if-fresh.sh` がビルド元コミット＝main の最新のときだけ公開する（古いビルドで上書きしない）。
                                               │
                                      src/lib/data.ts が読み込み、
                                      src/lib/analysis.ts で派生値を算出

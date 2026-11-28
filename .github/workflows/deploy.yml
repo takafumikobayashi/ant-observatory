@@ -10,6 +10,11 @@
 #   Secrets:   CLOUDFLARE_API_TOKEN (Workers Scripts: Edit), CLOUDFLARE_ACCOUNT_ID
 # Only `npm run build:public` output is deployed (it fails if any licensed
 # price data or price-derived value reaches dist/).
+#
+# Every production deploy path (this file and daily.yml's deploy job) uses the
+# `deploy-production` concurrency group and scripts/deploy-if-fresh.sh, which
+# deploys only if the built commit is still the tip of main. Deploys therefore
+# never overlap, and an older build can never replace a newer deployment.
 name: Deploy
 
 on:
@@ -26,7 +31,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,9 +51,9 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build:public
 
-      - name: Deploy to Cloudflare Workers
+      - name: Deploy if still the tip of main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: npx --yes wrangler@4.161.0 deploy
+        run: scripts/deploy-if-fresh.sh "${{ github.sha }}"
