@@ -1,5 +1,5 @@
 ---
-import { eventsWithReturns, universe, firstTradingDate } from '../lib/data';
+import { eventsWithReturns, universe, firstTradingDate, isPublicBuild } from '../lib/data';
 import { t } from '../i18n/ja';
 import { fmtDate, fmtPct, signClass } from '../lib/format';
 import KindBadge from './KindBadge.astro';
@@ -7,7 +7,9 @@ import SourceLinks from './SourceLinks.astro';
 import type { EventCategory } from '../lib/types';
 
 interface Props { limit?: number; showReturns?: boolean; filterable?: boolean }
-const { limit, showReturns = true, filterable = false } = Astro.props;
+const { limit, showReturns: wantReturns = true, filterable = false } = Astro.props;
+// Event-window returns are price-derived: never in the public build.
+const showReturns = wantReturns && !isPublicBuild;
 const all = eventsWithReturns();
 const list = limit ? all.slice(0, limit) : all;
 const cats = [...new Set(all.map((e) => e.category))] as EventCategory[];
@@ -37,7 +39,7 @@ const nameOf = (id: string) => universe.find((u) => u.id === id)?.id ?? id;
           <h3>{e.title}</h3>
           <p>{e.summary}</p>
           {showReturns && (
-            <div class="ev-returns">
+            <div class="ev-returns" data-price-derived>
               {e.computed ? (
                 <div class="table-wrap">
                   <table class="data compact">

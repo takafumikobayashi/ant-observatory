@@ -87,6 +87,32 @@ describe('npm downloads collector', () => {
     }
   });
 
+  it('leaves the file byte-identical when nothing changed (no daily commit)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'npm-'));
+    const path = join(dir, 'technology.json');
+    writeFileSync(path, JSON.stringify({ schemaVersion: 1, domain: 'technology', planned: [], series: [] }));
+    const fetchImpl = async (url: string) => {
+      const [s, e] = url.split('/range/')[1].split('/')[0].split(':');
+      const downloads: { day: string; downloads: number }[] = [];
+      for (let d = s; d <= e; d = addDays(d, 1)) downloads.push({ day: d, downloads: 10 });
+      return { ok: true, status: 200, json: async () => ({ downloads }), text: async () => '' };
+    };
+    const saved = NPM_METRICS.map((m) => m.since);
+    NPM_METRICS.forEach((m) => (m.since = '2001-01-01'));
+    try {
+      await collectNpm(path, { today: '2001-01-11', fetchImpl, now: () => '2001-01-11T00:00:00Z' });
+      const before = readFileSync(path, 'utf8');
+      await collectNpm(path, { today: '2001-01-11', fetchImpl, now: () => '2001-01-11T09:99:99Z' });
+      expect(readFileSync(path, 'utf8')).toBe(before);
+      // New data does update provenance.
+      await collectNpm(path, { today: '2001-01-12', fetchImpl, now: () => '2001-01-12T00:00:00Z' });
+      const f: MetricsFile = JSON.parse(readFileSync(path, 'utf8'));
+      expect(f.series[0].provenance.retrievedAt).toBe('2001-01-12T00:00:00Z');
+    } finally {
+      NPM_METRICS.forEach((m, i) => (m.since = saved[i]));
+    }
+  });
+
   it('reports HTTP failures without throwing', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'npm-'));
     const path = join(dir, 'technology.json');

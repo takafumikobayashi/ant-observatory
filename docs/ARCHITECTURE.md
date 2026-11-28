@@ -22,8 +22,9 @@ Cloudflare D1 は、データ量・更新頻度が JSON の Git 管理で扱え�
 collectors/            データ収集（外部I/O）— src/ には依存しない（型のみ共有）
   types.ts             PriceProvider インターフェース
   providers/none.ts    既定。ネットワークアクセスなし
-  providers/alphavantage.ts
-  storage.ts           data/prices/*.json への書き込み（サンプル拒否・マージ）
+  providers/massive.ts      推奨。Massive 日足（レート制御・ET日付・取得元切替時は置換）
+  providers/alphavantage.ts 予備
+  storage.ts           data/prices/*.json への書き込み（サンプル拒否・同一取得元のみマージ）
   npm-downloads.ts     npm Registry Downloads API → data/metrics/technology.json（差分取得・欠測処理）
   run.ts               `npm run collect [--task=prices,npm]`
 data/                  観測データ（唯一の受け渡し層）
@@ -54,8 +55,8 @@ docs/                  設計書
 ```
 外部API ──(collectors/*)──▶ data/*.json ──(npm run validate)──▶ astro build ──▶ dist/（静的HTML）
 
-GitHub Actions（daily.yml, 平日 22:30 UTC）
-  checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build
+GitHub Actions（daily.yml, 平日 22:47 UTC）
+  checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build:public
   → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
   ※ デプロイは未実装。Cloudflare Pages の Git 連携を使う場合は、このコミットが再デプロイの契機になる。
                                               │
@@ -92,3 +93,8 @@ UIプレビュー用の架空系列は `src/scripts/relative-performance.ts` の
 ## 英語対応
 
 `astro.config.mjs` に i18n（ja 既定、en）を設定済み。UI文言は `src/i18n/ja.ts` に集約。英語化時は `en.ts` を追加し、`src/pages/en/` にページを置く。イベントは `titleEn` を保持。
+
+## ビルドモード（2026-11-28）
+- 自分用 `npm run build`：`data/prices` を読み込み、すべての分析を表示。
+- 公開用 `npm run build:public`（`PUBLIC_BUILD=1`）：株価データを読み込まず、株価からの計算値を `PublicNotice` と TradingView の比較チャートに置き換える。`scripts/verify-public-dist.ts` が `dist/` を検査する。
+- 株価からの計算値を出す要素を新しく作るときは、`isPublicBuild` で分岐し、`data-price-derived` を付ける。

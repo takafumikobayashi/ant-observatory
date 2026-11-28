@@ -1,9 +1,11 @@
 # Daily data collection after the US market close.
-# collect → validate → test → check → build → commit public data back to the repo.
+# collect → validate → test → check → build → commit public data back to the repo
+# (only when the data actually changed — a no-op collection leaves files untouched).
 #
 # Setup (GitHub repository settings, nothing here is secret):
-#   - Variables: PRICE_PROVIDER (none | alphavantage). Default: none (prices skipped).
-#   - Secrets:   ALPHAVANTAGE_API_KEY (only if PRICE_PROVIDER=alphavantage).
+#   - Variables: PRICE_PROVIDER (none | massive | alphavantage). Default: none (prices skipped).
+#   - Secrets:   MASSIVE_API_KEY or ALPHAVANTAGE_API_KEY (only for the selected provider).
+#   Massive free tier is personal-use only: check the terms before enabling it on a public repo.
 # Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
 # between runs in the Actions cache only, and used for the build.
 # Deployment is intentionally not part of this workflow yet.
@@ -11,9 +13,11 @@ name: Daily collect
 
 on:
   schedule:
-    # 22:30 UTC Mon–Fri: after the US close in both EST (21:00 UTC) and EDT (20:00 UTC).
-    # = 07:30 JST the next morning. GitHub may start scheduled runs late under load.
-    - cron: '30 22 * * 1-5'
+    # 22:47 UTC Mon–Fri (cron is evaluated in UTC, including the weekday):
+    # after the US close in both EST (21:00 UTC) and EDT (20:00 UTC); = 07:47 JST
+    # the next morning. An off-peak minute is used because GitHub delays or
+    # drops scheduled runs under load, which is heaviest at :00 and :30.
+    - cron: '47 22 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -47,13 +51,15 @@ jobs:
       - name: Collect
         env:
           PRICE_PROVIDER: ${{ vars.PRICE_PROVIDER || 'none' }}
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
         run: npm run collect
 
       - run: npm run validate
       - run: npm test
       - run: npm run check
-      - run: npm run build
+      - name: Public build (no price-derived values; this is what gets deployed)
+        run: npm run build:public
 
       - name: Save price data
         uses: actions/cache/save@v4

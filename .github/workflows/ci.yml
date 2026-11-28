@@ -24,3 +24,5 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run build
+      - name: Public build (no price-derived values)
+        run: npm run build:public

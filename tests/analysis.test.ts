@@ -104,3 +104,34 @@ describe('volumeAnomalies', () => {
   });
   it('no output when history shorter than window', () => expect(volumeAnomalies(A)).toEqual([]));
 });
+
+describe('common rebase for comparisons', () => {
+  const bar = (date: string, close: number) => ({ date, open: close, high: close, low: close, close });
+  it('finds the first date on/after `from` shared by all series', async () => {
+    const { commonBaseDate } = await import('../src/lib/analysis');
+    expect(commonBaseDate([['2001-01-02', '2001-01-03', '2001-01-04'], ['2001-01-03', '2001-01-04']], '2001-01-02')).toBe('2001-01-03');
+    expect(commonBaseDate([['2001-01-02'], ['2001-01-03']])).toBeNull();
+    expect(commonBaseDate([['2001-01-02'], []])).toBeNull();
+  });
+  it('rebases every series on the same date when one exists', async () => {
+    const { rebaseComparable } = await import('../src/lib/analysis');
+    // B has no bar on the selected base date (01-02): both must start at 01-03, not A at 01-02.
+    const r = rebaseComparable(
+      [
+        { id: 'A', bars: [bar('2001-01-02', 10), bar('2001-01-03', 20), bar('2001-01-04', 30)] },
+        { id: 'B', bars: [bar('2001-01-03', 5), bar('2001-01-04', 10)] },
+      ],
+      '2001-01-02',
+    );
+    expect(r.commonBase).toBe('2001-01-03');
+    expect(r.series.get('A')!.map((p) => [p.date, p.value])).toEqual([['2001-01-03', 100], ['2001-01-04', 150]]);
+    expect(r.series.get('B')!.map((p) => [p.date, p.value])).toEqual([['2001-01-03', 100], ['2001-01-04', 200]]);
+  });
+  it('falls back to per-series bases when there is no common date', async () => {
+    const { rebaseComparable } = await import('../src/lib/analysis');
+    const r = rebaseComparable([{ id: 'A', bars: [bar('2001-01-02', 10)] }, { id: 'B', bars: [bar('2001-01-05', 4), bar('2001-01-06', 8)] }], '2001-01-01');
+    expect(r.commonBase).toBeNull();
+    expect(r.series.get('A')![0].date).toBe('2001-01-02');
+    expect(r.series.get('B')!.map((p) => p.value)).toEqual([100, 200]);
+  });
+});

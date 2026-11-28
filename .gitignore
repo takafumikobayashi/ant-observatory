@@ -9,3 +9,6 @@ dist/
 # Price data from commercial providers: keep local / in the Actions cache only.
 # Redistribution terms are unconfirmed (docs/DATA_SOURCES.md).
 data/prices/*.json
+
+# Local scratch (design drafts etc.)
+tmp/

@@ -36,6 +36,42 @@ export function rebase(bars: PriceBar[], baseDate?: string, base = 100): Point[]
   return sorted.slice(start).map((b) => ({ date: b.date, value: (closeOf(b) / ref) * base }));
 }
 
+/**
+ * First date on/after `from` on which every series has a bar, or null.
+ * Used so that a multi-series comparison is rebased on one common date.
+ */
+export function commonBaseDate(dateLists: string[][], from?: string): string | null {
+  if (dateLists.length === 0 || dateLists.some((d) => d.length === 0)) return null;
+  const sets = dateLists.slice(1).map((d) => new Set(d));
+  const candidates = [...dateLists[0]].sort().filter((d) => !from || d >= from);
+  return candidates.find((d) => sets.every((s) => s.has(d))) ?? null;
+}
+
+export interface ComparableRebase {
+  /** Common base date shared by all series, or null if there is none */
+  commonBase: string | null;
+  /** Rebased points per series id; each series' own base is points[0].date */
+  series: Map<string, Point[]>;
+}
+
+/**
+ * Rebase several series to 100 for comparison. When a common trading date
+ * exists on/after `from`, every series is rebased on that same date, so the
+ * values and percentage changes cover the same period. Otherwise each series
+ * falls back to its own first bar on/after `from` (callers must then label
+ * each series' base date individually).
+ */
+export function rebaseComparable(input: { id: string; bars: PriceBar[] }[], from?: string): ComparableRebase {
+  const sorted = input.map((s) => ({ id: s.id, bars: normalizeBars(s.bars) }));
+  const commonBase = commonBaseDate(sorted.map((s) => s.bars.map((b) => b.date)), from);
+  const series = new Map<string, Point[]>();
+  for (const s of sorted) {
+    const pts = rebase(s.bars, commonBase ?? from);
+    if (pts.length) series.set(s.id, pts);
+  }
+  return { commonBase, series };
+}
+
 /** Simple daily returns r_t = C_t / C_{t-1} - 1 */
 export function dailyReturns(bars: PriceBar[]): Point[] {
   const s = normalizeBars(bars);

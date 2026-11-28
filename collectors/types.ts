@@ -30,6 +30,8 @@ export interface PriceProvider {
   /** Human-readable notes on terms/limits (see docs/DATA_SOURCES.md) */
   readonly terms: { freeTier: string; rateLimit: string; redistribution: string; termsUrl: string };
   fetchDaily(q: PriceQuery): Promise<PriceProviderResult>;
+  /** universe primaryCategory values this provider cannot serve (skipped, no request made) */
+  readonly unsupportedCategories?: string[];
 }
 
 export class ProviderNotConfiguredError extends Error {}

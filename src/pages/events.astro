@@ -2,17 +2,21 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import EventTimeline from '../components/EventTimeline.astro';
-import { eventStatsByCategory, events } from '../lib/data';
+import PublicNotice from '../components/PublicNotice.astro';
+import { eventStatsByCategory, events, isPublicBuild } from '../lib/data';
 import { t } from '../i18n/ja';
 import { fmtPct } from '../lib/format';
 const stats = eventStatsByCategory();
 ---
 <Base title="Events" description="AI関連イベントとAnthropic株価の時系列分析">
-  <PageHeader eyebrow="02 · Events" title="ニュース・イベント分析" lead="AI関連のイベントを分類して時系列に記録し、発表後1・3・5・20営業日の騰落率とNASDAQ-100に対する超過リターンを算出します。リターンは株価データから自動計算し、手入力しません。" />
+  <PageHeader eyebrow="02 · Events" title="ニュース・イベント分析" lead={isPublicBuild ? t.events.leadPublic : t.events.lead} />
 
+{isPublicBuild ? (
+  <section class="section"><PublicNotice /></section>
+) : (
   <section class="section">
     <div class="section-head"><h2>イベント分類別の平均反応（超過リターン）</h2><span class="muted small">登録 {events.length} 件</span></div>
-    <div class="panel">
+    <div class="panel" data-price-derived>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>分類</th><th class="num">件数</th>{[1, 3, 5, 20].map((h) => <th class="num">{h}日 平均 / 中央値 (n)</th>)}</tr></thead>
@@ -30,6 +34,8 @@ const stats = eventStatsByCategory();
       <div class="panel-foot">n は算出可能なイベント数。上場前のイベントや株価データ未取得の期間は集計対象外です。サンプル数が少ない段階では統計的な意味を持ちません。ばらつき（標準偏差）は n≥2 で算出します（docs/ANALYSIS_METHODS.md）。</div>
     </div>
   </section>
+
+)}
 
   <section class="section">
     <div class="section-head"><h2>タイムライン</h2></div>

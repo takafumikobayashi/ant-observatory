@@ -11,8 +11,11 @@ import fundamentalsJson from '../../data/metrics/fundamentals.json';
 import shareStructureJson from '../../data/metrics/share-structure.json';
 import briefsJson from '../../data/briefs/index.json';
 import type { DailyBrief, Fact, Instrument, MarketEvent, MetricsFile, PriceSeries, SourceRef, Category, EventCategory } from './types';
-import { drawdown, eventReturn, excessReturn, HORIZONS, rebase, returnFrom, correlationMatrix, volumeAnomalies, summarize, type Point } from './analysis';
+import { drawdown, eventReturn, excessReturn, HORIZONS, rebaseComparable, returnFrom, correlationMatrix, volumeAnomalies, summarize, type Point } from './analysis';
 
+import { isPublicBuild, selectPriceModules } from './build-mode';
+
+export { isPublicBuild };
 const priceModules = import.meta.glob<PriceSeries>('../../data/prices/*.json', { eager: true, import: 'default' });
 
 export const sources: Record<string, SourceRef> = sourcesJson.sources;
@@ -36,8 +39,9 @@ export function resolveSources(ids: string[]): SourceRef[] {
   });
 }
 
+/** Empty in the public build (licensed data; see build-mode.ts). */
 export const prices: Record<string, PriceSeries> = Object.fromEntries(
-  Object.values(priceModules).map((p) => [p.instrumentId, p]),
+  selectPriceModules(priceModules, isPublicBuild).map((p) => [p.instrumentId, p]),
 );
 export const hasPrices = (id: string) => (prices[id]?.bars.length ?? 0) > 0;
 export const pricedIds = () => universe.map((u) => u.id).filter(hasPrices);
@@ -72,12 +76,17 @@ export interface RelPerfSeries {
   points: Point[];
 }
 
-/** Rebased (=100) series for all instruments with data, from baseDate. Excludes VIX/FX (levels, not returns). */
-export function relativePerformance(baseDate = firstTradingDate): RelPerfSeries[] {
-  return universe
-    .filter((u) => hasPrices(u.id) && u.primaryCategory !== 'volatility' && u.primaryCategory !== 'fx')
-    .map((u) => ({ id: u.id, name: u.name, category: u.primaryCategory, points: rebase(prices[u.id].bars, baseDate) }))
-    .filter((s) => s.points.length > 0);
+/**
+ * Rebased (=100) series for all instruments with data, on the first common
+ * trading date on/after baseDate (see rebaseComparable). Excludes VIX/FX.
+ */
+export function relativePerformance(baseDate = firstTradingDate): { commonBase: string | null; series: RelPerfSeries[] } {
+  const list = universe.filter((u) => hasPrices(u.id) && u.primaryCategory !== 'volatility' && u.primaryCategory !== 'fx');
+  const r = rebaseComparable(list.map((u) => ({ id: u.id, bars: prices[u.id].bars })), baseDate);
+  return {
+    commonBase: r.commonBase,
+    series: list.filter((u) => r.series.has(u.id)).map((u) => ({ id: u.id, name: u.name, category: u.primaryCategory, points: r.series.get(u.id)! })),
+  };
 }
 
 export function correlations(minSamples = 20) {

@@ -11,7 +11,7 @@ const bg = (v: number | null) => {
 };
 ---
 {ready && m ? (
-  <div class="table-wrap">
+  <div class="table-wrap" data-price-derived>
     <table class="data corr">
       <thead><tr><th></th>{m.ids.map((id) => <th class="num mono">{id}</th>)}</tr></thead>
       <tbody>

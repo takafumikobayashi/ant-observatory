@@ -16,6 +16,7 @@ import type { PriceProvider } from './types';
 import { ProviderNotConfiguredError } from './types';
 import { noneProvider } from './providers/none';
 import { createAlphaVantageProvider } from './providers/alphavantage';
+import { createMassiveProvider } from './providers/massive';
 import { writePriceSeries } from './storage';
 import { collectNpm } from './npm-downloads';
 
@@ -25,7 +26,11 @@ const DATA = join(ROOT, 'data');
 export function selectProvider(env: Record<string, string | undefined>): PriceProvider {
   switch (env.PRICE_PROVIDER ?? 'none') {
     case 'alphavantage':
-      return createAlphaVantageProvider(env.ALPHAVANTAGE_API_KEY);
+      if (env.ALPHAVANTAGE_OUTPUTSIZE && !['compact', 'full'].includes(env.ALPHAVANTAGE_OUTPUTSIZE))
+        throw new Error(`ALPHAVANTAGE_OUTPUTSIZE must be compact or full (got ${env.ALPHAVANTAGE_OUTPUTSIZE})`);
+      return createAlphaVantageProvider(env.ALPHAVANTAGE_API_KEY, undefined, (env.ALPHAVANTAGE_OUTPUTSIZE as 'compact' | 'full') ?? 'compact');
+    case 'massive':
+      return createMassiveProvider(env.MASSIVE_API_KEY);
     case 'none':
       return noneProvider;
     default:
@@ -66,6 +71,10 @@ async function collectPrices(): Promise<number> {
 
   for (const ins of universe.instruments) {
     if (only && !only.has(ins.id)) continue;
+    if (provider.unsupportedCategories?.includes(ins.primaryCategory)) {
+      console.log(`[collect:prices] ${ins.id}: skipped (${ins.primaryCategory} is not covered by ${provider.name})`);
+      continue;
+    }
     const symbol = ins.dataSymbol ?? ins.id;
     try {
       const r = await provider.fetchDaily({ symbol, from });
@@ -76,7 +85,7 @@ async function collectPrices(): Promise<number> {
         provenance: { ...r.provenance, retrievedAt: new Date().toISOString() },
         bars: r.bars,
       });
-      console.log(`[collect:prices] ${ins.id} (${symbol}): ${r.bars.length} bars fetched, ${s.bars.length} stored`);
+      console.log(`[collect:prices] ${ins.id} (${symbol}): ${r.bars.length} bars fetched, ${s.series.bars.length} stored${s.replacedSource ? ` (replaced data from previous source "${s.replacedSource}")` : ''}`);
     } catch (e) {
       if (e instanceof ProviderNotConfiguredError) throw e;
       failures++;

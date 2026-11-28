@@ -14,6 +14,7 @@
 - **投資助言をしない。** 予測・推奨・売買シグナルを表示しない。因果関係を断定しない。
 - **リモートへの push・デプロイ・外部公開は、明示的な指示があるまで行わない。**
 - APIキーをコミットしない（`.env` は gitignore 済み、`.env.example` を更新する）。
+- **公開用ビルドに株価データ・株価からの計算値を含めない。** 新しい分析表示は `isPublicBuild` で分岐し `data-price-derived` を付ける。デプロイは `npm run build:public` の成果物のみ。
 
 ## 作業手順
 ```bash
@@ -21,10 +22,11 @@ npm install
 npm run validate   # data/ のスキーマ・整合性検証
 npm test           # Vitest
 npm run check      # astro check（型）
-npm run build      # 静的ビルド
+npm run build      # 静的ビルド（自分用）
+npm run build:public  # 公開用ビルド＋dist検査
 npm run dev        # http://localhost:4321
 ```
-変更後は `validate`・`test`・`check`・`build` がすべて通ることを確認する。
+変更後は `validate`・`test`・`check`・`build`・`build:public` がすべて通ることを確認する。
 
 ## 設計ルール
 - 収集（`collectors/`）と表示（`src/`）を分離する。ページは `src/lib/data.ts` 経由でのみデータを読む。

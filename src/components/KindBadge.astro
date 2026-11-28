@@ -1,8 +1,8 @@
 ---
 import type { ValueKind } from '../lib/types';
 import { t } from '../i18n/ja';
-interface Props { kind: ValueKind | 'missing' | 'planned' | 'blocked' | 'in-progress' }
+interface Props { kind: ValueKind | 'missing' | 'planned' | 'blocked' | 'in-progress' | 'private' }
 const { kind } = Astro.props;
-const label = kind === 'missing' ? '未取得' : kind === 'planned' ? '計画中' : kind === 'blocked' ? '要調査' : kind === 'in-progress' ? '実装中' : t.valueKind[kind];
+const label = kind in t.badge ? t.badge[kind as keyof typeof t.badge] : t.valueKind[kind as ValueKind];
 ---
 <span class={`badge ${kind}`} title={`データ区分: ${label}`}>{label}</span>

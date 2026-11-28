@@ -1,5 +1,6 @@
 import { createChart, LineSeries, createSeriesMarkers, type IChartApi, type ISeriesApi, type Time } from 'lightweight-charts';
-import { rebase } from '../lib/analysis';
+import { rebaseComparable } from '../lib/analysis';
+import { t } from '../i18n/ja';
 
 interface Payload {
   series: { id: string; name: string; category: string; bars: { date: string; close: number }[] }[];
@@ -54,14 +55,20 @@ export function mountRelativePerformance(root: HTMLElement) {
       localization: { locale: 'ja-JP' },
     });
     const base = isPreview ? undefined : baseInput?.value || payload.defaultBase;
+    const visible = active.filter((s) => !hidden.has(s.category));
+    // Rebase every visible series on one common trading date (see rebaseComparable).
+    const { commonBase, series: rebased } = rebaseComparable(
+      visible.map((s) => ({ id: s.id, bars: s.bars.map((b) => ({ date: b.date, open: b.close, high: b.close, low: b.close, close: b.close })) })),
+      base,
+    );
+    const fmtD = (d: string) => d.replaceAll('-', '/');
     let pal = 0;
-    for (const s of active) {
-      if (hidden.has(s.category)) continue;
+    for (const s of visible) {
       const isSubject = s.id === payload.subjectId || (isPreview && s.id === 'SAMPLE0');
       const isBench = s.id === payload.benchmark;
       const color = isSubject ? css('--series-1') : isBench ? css('--ink-2') : css(PALETTE[pal++ % PALETTE.length]);
-      const pts = rebase(s.bars.map((b) => ({ date: b.date, open: b.close, high: b.close, low: b.close, close: b.close })), base);
-      if (!pts.length) continue;
+      const pts = rebased.get(s.id);
+      if (!pts?.length) continue;
       const line: ISeriesApi<'Line'> = chart.addSeries(LineSeries, {
         color,
         lineWidth: isSubject ? 3 : isBench ? 2 : 1,
@@ -81,11 +88,21 @@ export function mountRelativePerformance(root: HTMLElement) {
         );
       }
       const last = pts.at(-1)!.value;
+      const chg = last / 100 - 1;
       const item = document.createElement('span');
       item.className = 'item';
-      item.innerHTML = `<span class="sw" style="background:${color}"></span>${s.name}<span class="val">${last.toFixed(1)}</span>`;
+      item.innerHTML =
+        `<span class="sw" style="background:${color}"></span>${s.name}` +
+        `<span class="val">${last.toFixed(1)}</span>` +
+        `<span class="chg ${chg > 0 ? 'pos' : chg < 0 ? 'neg' : ''}">（${chg > 0 ? '+' : ''}${(chg * 100).toFixed(1)}%）</span>` +
+        // Without a common base, every item states its own base date.
+        (commonBase ? '' : `<span class="own-base">${t.relperf.seriesBase(fmtD(pts[0].date))}</span>`);
       legend.appendChild(item);
     }
+    const head = document.createElement('span');
+    head.className = 'base';
+    head.textContent = !rebased.size ? t.relperf.noData : commonBase ? t.relperf.legendBase(fmtD(commonBase)) : t.relperf.legendMixed;
+    legend.prepend(head);
     chart.timeScale().fitContent();
   };
 
