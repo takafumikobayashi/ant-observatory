@@ -25,11 +25,11 @@
 - Technology の npm 以外の指標、Fundamentals / Share Structure の時系列指標（`planned` のみ）
 - Daily Brief 生成（Claude Haiku 5.5 で開始する方針を決定。ROADMAP Phase 3 参照）
 - ニュース自動収集
-- 公開（Cloudflare Workers）：設定ファイル・ワークフローは準備済み（`wrangler.jsonc`、`deploy.yml`、`daily.yml` の最後のデプロイ手順）。Cloudflare アカウント・APIトークン・`SITE_URL`・`DEPLOY_ENABLED` の設定待ち。未デプロイ
+- 公開（Cloudflare Workers）：設定ファイル・ワークフローは準備済み（`wrangler.jsonc`、`deploy.yml`、`daily.yml` の最後のデプロイ手順）。公開URLは https://ant-observatory.tariki-code.tokyo（Workers Custom Domain）。APIトークン・アカウントID・`DEPLOY_ENABLED` の設定待ち。未デプロイ
 - 収集ログ（`data/collection-log.json`）
 
 ## 既知の制約・注意
-- `site` は環境変数 `SITE_URL` から設定する（未設定時は `https://ant-observatory.example.invalid`）。公開時はリポジトリ変数 `SITE_URL` を必ず設定する
+- `site` の既定値は https://ant-observatory.tariki-code.tokyo。環境変数 `SITE_URL` で上書きできる
 - Massive 無料プランの終値は翌日以降に提供される（2026-11-27 分は同日 ET 20:00 時点で未提供）。現在値は TradingView で表示し、独自計算値（騰落率等）だけが1営業日程度遅れることがある。Overview・Market に注記している。提供時刻を確認したら README の取得タイミングを更新する
 - npm API は一部の日に0を返す（2026-10-14、10-19、10-20）。集計欠損とみなし null で保存している
 - 2026-11-27 22:30 UTC の初回定期実行は開始されなかった（混雑による遅延・取りこぼしと推定。原因は未確定）。毎時0分・30分の集中を避けて 22:47 UTC に変更。収集データに変化がない日は `retrievedAt` も更新せず、コミットしない

@@ -83,19 +83,21 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 | `deploy.yml` | main への push、手動実行 | validate → test → build:public → `wrangler deploy` |
 | `daily.yml` | 平日 22:47 UTC | データに変更があったときだけ、build:public の結果をデプロイ |
 
+公開URL：**https://ant-observatory.tariki-code.tokyo**（`wrangler.jsonc` の Custom Domain。`astro.config.mjs` の `site` の既定値）
+
 ### 初回の設定（リポジトリの管理者が行う）
-1. Cloudflare のアカウントを作成する。
-2. Cloudflare で API トークンを発行する（テンプレート「Edit Cloudflare Workers」）。アカウント ID も控える。
+1. `tariki-code.tokyo` のゾーン（DNS）が Cloudflare の同じアカウントで有効になっていることを確認する。初回デプロイ時に、wrangler が `ant-observatory` サブドメインの DNS レコードと証明書を自動で作る（同名の既存レコードがあると失敗するので、事前に削除しておく）。
+2. Cloudflare で API トークンを発行する（テンプレート「Edit Cloudflare Workers」。アカウントと `tariki-code.tokyo` ゾーンに限定する）。アカウント ID も控える。
 3. GitHub リポジトリの Settings → Secrets and variables → Actions で登録する。
    - Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`
-   - Variables：`SITE_URL`（公開URL。例 `https://ant-observatory.<サブドメイン>.workers.dev` または独自ドメイン）、`DEPLOY_ENABLED` = `true`
+   - Variables：`DEPLOY_ENABLED` = `true`（`SITE_URL` は任意。別のURLで公開するときだけ設定）
 4. Actions の「Deploy」を手動実行（Run workflow）する。
 
-`DEPLOY_ENABLED` が `true` でない間は、どのワークフローもデプロイしません。`SITE_URL` は OGP・canonical の絶対URLに使います（未設定だと `deploy.yml` は失敗し、`daily.yml` はデプロイしません）。
+`DEPLOY_ENABLED` が `true` でない間は、どのワークフローもデプロイしません。
 
 ### ローカルでの確認（任意・アップロードしない）
 ```bash
-SITE_URL=https://example.invalid npm run build:public
+npm run build:public
 npx wrangler@4.161.0 deploy --dry-run
 ```
 

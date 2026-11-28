@@ -5,7 +5,8 @@
 # GITHUB_TOKEN do not trigger other workflows.
 #
 # Disabled until the repository is configured (nothing is published before that):
-#   Variables: DEPLOY_ENABLED=true, SITE_URL=https://<your-domain-or-workers.dev>
+#   Variables: DEPLOY_ENABLED=true (SITE_URL optional: overrides the default
+#              https://ant-observatory.tariki-code.tokyo from astro.config.mjs)
 #   Secrets:   CLOUDFLARE_API_TOKEN (Workers Scripts: Edit), CLOUDFLARE_ACCOUNT_ID
 # Only `npm run build:public` output is deployed (it fails if any licensed
 # price data or price-derived value reaches dist/).
@@ -39,15 +40,6 @@ jobs:
       - run: npm ci
       - run: npm run validate
       - run: npm test
-
-      - name: Check SITE_URL
-        env:
-          SITE_URL: ${{ vars.SITE_URL }}
-        run: |
-          case "$SITE_URL" in
-            https://*) echo "SITE_URL=$SITE_URL" ;;
-            *) echo "::error::Set the repository variable SITE_URL (https://...) before deploying"; exit 1 ;;
-          esac
 
       - name: Public build (no price-derived values)
         env:

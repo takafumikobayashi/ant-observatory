@@ -86,7 +86,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Deploy to Cloudflare Workers (only when data changed)
-        if: steps.commit.outputs.changed == 'true' && vars.DEPLOY_ENABLED == 'true' && startsWith(vars.SITE_URL, 'https://')
+        if: steps.commit.outputs.changed == 'true' && vars.DEPLOY_ENABLED == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
