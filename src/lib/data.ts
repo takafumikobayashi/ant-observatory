@@ -10,7 +10,8 @@ import technologyJson from '../../data/metrics/technology.json';
 import fundamentalsJson from '../../data/metrics/fundamentals.json';
 import shareStructureJson from '../../data/metrics/share-structure.json';
 import briefsJson from '../../data/briefs/index.json';
-import type { DailyBrief, Fact, Instrument, MarketEvent, MetricsFile, PriceSeries, SourceRef, Category, EventCategory } from './types';
+import newsJson from '../../data/news.json';
+import type { DailyBrief, NewsFile, NewsItem, Fact, Instrument, MarketEvent, MetricsFile, PriceSeries, SourceRef, Category, EventCategory } from './types';
 import { drawdown, eventReturn, excessReturn, HORIZONS, rebaseComparable, returnFrom, correlationMatrix, volumeAnomalies, summarize, type Point } from './analysis';
 
 import { isPublicBuild, selectPriceModules } from './build-mode';
@@ -26,6 +27,8 @@ export const events = (eventsJson.events as MarketEvent[]).slice().sort((a, b) =
 export const technology = technologyJson as MetricsFile;
 export const fundamentals = fundamentalsJson as MetricsFile;
 export const shareStructure = shareStructureJson as MetricsFile;
+/** Collected official news, newest first (title + link only). */
+export const news: NewsItem[] = (newsJson as NewsFile).items;
 export const briefs = (briefsJson.briefs as DailyBrief[]).slice().sort((a, b) => b.date.localeCompare(a.date));
 
 type Listing = Record<string, Fact> & { tradingViewSymbol: string };

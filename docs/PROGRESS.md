@@ -1,6 +1,6 @@
 # PROGRESS — 実装状況・残課題
 
-最終更新: 2026-11-28（日次ワークフロー調整）
+最終更新: 2026-11-29（毎日実行・普及指標の追加・公式ニュース収集）
 
 ## 実装済み
 - Astro 7 静的サイト 8ページ（Overview, Market, Events, Technology, Fundamentals, Share Structure, Daily Brief, About）
@@ -12,20 +12,23 @@
 - JSON Schema 8種 + 整合性検証（出典ID、銘柄ID、サンプル混入拒否、測定値の出典必須）
 - 収集インターフェース：`PriceProvider`、`none`（既定）、**Massive アダプタ（推奨）**、Alpha Vantage アダプタ（予備、`ALPHAVANTAGE_OUTPUTSIZE` 既定 compact）。同一取得元のみマージし、取得元が変わったらファイルを置換
 - npm ダウンロード数コレクタ（`@anthropic-ai/claude-code`・`@anthropic-ai/sdk`、2025-01-01〜、差分取得・欠測を null で保存）と Technology ページの表示（最新日・7日/28日合計・前期比・7日移動平均チャート）
-- GitHub Actions：`daily.yml`（平日 22:47 UTC に collect → validate → test → check → build → `data/metrics` に変更があればコミット）、`ci.yml`（push/PR で検証）
+- 普及指標の追加（2026-11-29）：npm に Claude Agent SDK、PyPI（`anthropic`・`claude-agent-sdk`、pypistats）、Homebrew の直近30日インストール数（`claude-code`・デスクトップアプリ `claude`）、GitHub Star 数（`claude-code`・`skills`・`claude-code-action`）。Homebrew・GitHub は取得日ごとの値（`measure: "snapshot"`）で、7日・28日前との差を表示する。Technology ページを「配布・インストール」「開発者の関心（GitHub）」に分けた。ネイティブインストーラ・デスクトップアプリ公式配布・Skill 利用度は公開データがないため `planned` に blocked として記録
+- Anthropic 公式ニュースの自動収集（2026-11-29）：RSS がないため sitemap.xml から新しい `/news/` 記事を見つけ、記事ページのメタ情報からタイトル・公開日を取得して `data/news.json` に保存（本文は保存しない）。Events ページに「Anthropic 公式ニュース（自動収集）」として新しい順に30件表示。初回 267 件
+- GitHub Actions：`daily.yml`（毎日 22:47 UTC に collect → validate → test → check → build → `data/metrics` に変更があればコミット）、`ci.yml`（push/PR で検証）
+- 公開（Cloudflare Workers）：設定ファイル・ワークフロー（`wrangler.jsonc`、`deploy.yml`、`daily.yml` の `deploy` ジョブ。デプロイは同時実行グループを共有し、各実行は開始時点の main の最新を公開する。古い内容での上書きも、待機中の実行の置き換えによる取りこぼしも起きない）。公開URLは https://ant-observatory.tariki-code.tokyo（Workers Custom Domain）。Secrets（`CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`）と `DEPLOY_ENABLED=true` は 2026-11-28 に設定済みで、同日の手動実行で初回デプロイ済み（公開中）
 - 株価ファイルは Git 管理外（`.gitignore`）、CI では Actions キャッシュで保持
 - 公開用ビルド（`npm run build:public`）：株価データと計算値を除外し、TradingView の比較チャートと説明に置き換える。`dist/` を自動検査。CI・日次ワークフローは公開用ビルドを使う
 - 現在値は両ビルドとも TradingView Symbol Info ウィジェットで表示（Overview・Market）。独自計算値は「○月○日終値時点」と明記して併記
 - OGP / Twitter カード：全ページ共通で `public/og-image.jpg`（1200×630）。og:url・og:image は `astro.config.mjs` の `site` から絶対URLを生成（現在は仮のドメイン）
-- テスト 69件（Vitest）、`astro check` 0 エラー、ビルド成功
+- テスト 91件（Vitest）、`astro check` 0 エラー、ビルド成功
 - ライト/ダーク、390px 幅で横スクロールなし
 
 ## 未実装・データ待ち
 - 分析用株価データ（プロバイダ未確定・APIキー未設定）→ Market の分析値はすべて「未取得」表示
-- Technology の npm 以外の指標、Fundamentals / Share Structure の時系列指標（`planned` のみ）
+- Technology の残りの指標（OpenRouter・Google Trends・GitHub の依存数・モデル価格/性能・企業導入事例）、Fundamentals / Share Structure の時系列指標（`planned` のみ）
+- 公式ニュースの日本語化（タイトルの AI 翻訳から開始。ROADMAP Phase 3 参照）
 - Daily Brief 生成（Claude Haiku 5.5 で開始する方針を決定。ROADMAP Phase 3 参照）
-- ニュース自動収集
-- 公開（Cloudflare Workers）：設定ファイル・ワークフローは準備済み（`wrangler.jsonc`、`deploy.yml`、`daily.yml` の `deploy` ジョブ。デプロイは同時実行グループを共有し、各実行は開始時点の main の最新を公開する。古い内容での上書きも、待機中の実行の置き換えによる取りこぼしも起きない）。公開URLは https://ant-observatory.tariki-code.tokyo（Workers Custom Domain）。APIトークン・アカウントID・`DEPLOY_ENABLED` の設定待ち。未デプロイ
+- ニュースの次の段階：自動収集したニュースからタイムライン（`events.json`）への登録は手動。SEC EDGAR の新規提出書類の監視は Phase 2（Form 4 監視）で扱う
 - 収集ログ（`data/collection-log.json`）
 
 ## 既知の制約・注意
@@ -33,8 +36,12 @@
 - Massive 無料プランの終値は翌日以降に提供される（2026-11-27 分は同日 ET 20:00 時点で未提供）。現在値は TradingView で表示し、独自計算値（騰落率等）だけが1営業日程度遅れることがある。Overview・Market に注記している。提供時刻を確認したら README の取得タイミングを更新する
 - npm API は一部の日に0を返す（2026-10-14、10-19、10-20）。集計欠損とみなし null で保存している
 - 2026-11-27 22:30 UTC の初回定期実行は開始されなかった（混雑による遅延・取りこぼしと推定。原因は未確定）。毎時0分・30分の集中を避けて 22:47 UTC に変更。収集データに変化がない日は `retrievedAt` も更新せず、コミットしない
+- 2026-11-29 に定期実行を平日のみから毎日に変更した。npm の値は土日分もあるため、週末分も翌朝に反映される。株価は土日に新しい値がなく、変化がなければコミット・デプロイは起きない。株価取得を有効にする際は、土日に API を呼ばないか検討する
 - 定期実行は main（デフォルトブランチ）上のワークフローだけが対象。develop での変更は main にマージされるまで定期実行に反映されない
 - GitHub Actions の定期実行は混雑時に遅れることがある。公開リポジトリでは60日間活動がないと定期実行が自動停止する（日次コミットがあれば継続）
+- Homebrew・GitHub の値は毎日1点増えるため、`daily.yml` は通常毎日コミット・デプロイする
+- pypistats は IP 単位のレート制限があり、短時間に繰り返すと 429 になる（2026-11-29 に確認）。失敗しても他の指標の収集は続く
+- ニュース収集は anthropic.com のページ構造（og:title・article:published_time）に依存する。取得に失敗した記事は保存せず、次回に再試行する
 - `daily.yml` は main へ直接 push する。ブランチ保護を設定する場合は調整が必要
 - ロックアップ解除日は未確認（`null`）。424B4 本文を確認して登録すること
 - Alpha Vantage 無料枠は1日25回で、16銘柄の毎日更新では上限に近い（予備扱い）。Massive 無料枠は1分5回で、全銘柄の取得に約3分かかる

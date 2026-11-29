@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/news.schema.json",
+  "title": "Collected official news (title + link only)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "items",
+    "nonArticleUrls"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "url",
+          "title",
+          "publishedAt",
+          "retrievedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^anthropic-news-[a-z0-9][a-z0-9-]*$"
+          },
+          "source": {
+            "enum": [
+              "anthropic-news"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://www\\.anthropic\\.com/news/[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retrievedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          }
+        }
+      }
+    },
+    "nonArticleUrls": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https://www\\.anthropic\\.com/news/[a-z0-9][a-z0-9-]*$"
+      },
+      "uniqueItems": true
+    }
+  }
+}

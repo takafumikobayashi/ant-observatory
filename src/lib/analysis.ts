@@ -307,3 +307,38 @@ export function periodComparison(points: NullablePoint[], days: number): PeriodC
     to: cur.at(-1)!.date,
   };
 }
+
+export interface SnapshotChange {
+  current: number;
+  currentDate: string;
+  /** The latest observed snapshot on or before currentDate − days */
+  previous: number;
+  previousDate: string;
+  /** current − previous */
+  diff: number;
+  /** current / previous − 1; null when previous is 0 */
+  change: number | null;
+}
+
+/**
+ * For snapshot metrics (values read on a day, not daily counts): compare the
+ * latest observed value with the latest observed value at least `days` days
+ * earlier. Returns null when there is no snapshot that old. Snapshots are
+ * never summed or interpolated.
+ */
+export function snapshotChange(points: NullablePoint[], days: number): SnapshotChange | null {
+  const obs = points.filter((p): p is Point => p.value !== null);
+  const cur = obs.at(-1);
+  if (!cur) return null;
+  const cutoff = new Date(Date.parse(`${cur.date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  const prev = [...obs].reverse().find((p) => p.date <= cutoff);
+  if (!prev) return null;
+  return {
+    current: cur.value,
+    currentDate: cur.date,
+    previous: prev.value,
+    previousDate: prev.date,
+    diff: cur.value - prev.value,
+    change: prev.value === 0 ? null : cur.value / prev.value - 1,
+  };
+}

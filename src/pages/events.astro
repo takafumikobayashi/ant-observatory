@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import EventTimeline from '../components/EventTimeline.astro';
 import PublicNotice from '../components/PublicNotice.astro';
-import { eventStatsByCategory, events, isPublicBuild } from '../lib/data';
+import NewsList from '../components/NewsList.astro';
+import { eventStatsByCategory, events, isPublicBuild, news } from '../lib/data';
 import { t } from '../i18n/ja';
 import { fmtPct } from '../lib/format';
 const stats = eventStatsByCategory();
@@ -41,5 +42,11 @@ const stats = eventStatsByCategory();
     <div class="section-head"><h2>タイムライン</h2></div>
     <div class="panel"><EventTimeline filterable /></div>
   </section>
+
+  <section class="section" id="news">
+    <div class="section-head"><h2>{t.news.title}</h2><span class="muted small">{t.news.count(news.length)}</span></div>
+    <p class="muted small lead-news">{t.news.lead}</p>
+    <div class="panel"><NewsList /></div>
+  </section>
 </Base>
-<style>.small { font-size: 0.8rem; }</style>
+<style>.small { font-size: 0.8rem; } .lead-news { margin: -4px 0 12px; }</style>

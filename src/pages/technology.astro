@@ -5,27 +5,35 @@ import PlannedMetrics from '../components/PlannedMetrics.astro';
 import EmptyState from '../components/EmptyState.astro';
 import MetricSeriesPanel from '../components/MetricSeriesPanel.astro';
 import { technology } from '../lib/data';
+import { t } from '../i18n/ja';
+
+const T = t.technology;
+const grouped = new Set(T.groups.flatMap((g) => g.sources));
+const groups = [
+  ...T.groups.map((g) => ({ ...g, series: technology.series.filter((s) => g.sources.includes(s.provenance.source)) })),
+  { id: 'other', title: T.otherGroup, lead: '', sources: [], series: technology.series.filter((s) => !grouped.has(s.provenance.source)) },
+].filter((g) => g.series.length);
 ---
 <Base title="Technology" description="Claude・Claude Codeなどサービス普及の代理指標">
-  <PageHeader eyebrow="04 · Technology" title="技術革新・サービス普及状況" lead="ダウンロード数・検索関心・モデル利用動向などを、サービス普及の「代理指標」として観測します。いずれも実際の利用者数・売上とは異なる指標であり、混同しないよう扱います。" />
+  <PageHeader eyebrow="04 · Technology" title="技術革新・サービス普及状況" lead={T.lead} />
+  {groups.length
+    ? groups.map((g) => (
+        <section class="section" id={g.id}>
+          <div class="section-head"><h2>{g.title}</h2></div>
+          {g.lead && <p class="small group-lead">{g.lead}</p>}
+          {g.series.map((s) => <MetricSeriesPanel series={s} />)}
+        </section>
+      ))
+    : <section class="section"><EmptyState title={T.empty.title} body={T.empty.body} /></section>}
   <section class="section">
-    <div class="section-head"><h2>観測中の指標</h2></div>
-    {technology.series.length
-      ? technology.series.map((s) => <MetricSeriesPanel series={s} />)
-      : <EmptyState title="まだ収集された普及指標はありません" body="`npm run collect -- --task=npm` で npm Registry Downloads API から収集します。" />}
-  </section>
-  <section class="section">
-    <div class="section-head"><h2>観測予定の指標</h2></div>
+    <div class="section-head"><h2>{T.plannedTitle}</h2></div>
     <div class="panel"><PlannedMetrics file={technology} /></div>
   </section>
   <section class="section grid grid-2">
     <div class="panel">
-      <h3>代理指標の読み方</h3>
+      <h3>{T.notesTitle}</h3>
       <ul class="notes">
-        <li>npmダウンロード数にはCI・自動更新・ミラーが含まれ、ユニークユーザー数ではありません。</li>
-        <li>Google Trendsは期間内の相対値（0–100）であり、期間を変えると値が変わります。</li>
-        <li>OpenRouterの利用量はOpenRouter経由の利用に限られ、API直接利用・クラウド経由は含みません。</li>
-        <li>ベンチマークは評価条件・バージョンにより変動するため、出典と測定日を併記します。</li>
+        {T.notes.map((n) => <li>{n}</li>)}
       </ul>
     </div>
     <div class="panel">
@@ -34,4 +42,4 @@ import { technology } from '../lib/data';
     </div>
   </section>
 </Base>
-<style>.notes { margin: 0; padding-left: 1.2em; font-size: 0.86rem; color: var(--ink-2); } .small { font-size: 0.86rem; color: var(--ink-2); }</style>
+<style>.notes { margin: 0; padding-left: 1.2em; font-size: 0.86rem; color: var(--ink-2); } .notes li + li { margin-top: 4px; } .small { font-size: 0.86rem; color: var(--ink-2); } .group-lead { margin: -4px 0 14px; }</style>

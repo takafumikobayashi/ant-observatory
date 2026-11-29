@@ -9,7 +9,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { FetchLike } from './types';
 import { ProviderResponseError } from './types';
-import type { MetricPoint, MetricSeries, MetricsFile } from '../src/lib/types';
+import type { MetricPoint, MetricsFile } from '../src/lib/types';
+import { mergePoints, stringifyMetrics, upsertSeries } from './metrics-file';
+
+export { mergePoints, stringifyMetrics, upsertSeries };
 
 export const NPM_API = 'https://api.npmjs.org/downloads/range';
 export const NPM_DOCS = 'https://github.com/npm/registry/blob/main/docs/download-counts.md';
@@ -32,7 +35,14 @@ export const NPM_METRICS: NpmPackageMetric[] = [
     id: 'npm-claude-code-downloads',
     pkg: '@anthropic-ai/claude-code',
     label: 'Claude Code npmダウンロード数（@anthropic-ai/claude-code）',
-    interpretation: 'Claude Code CLI の普及の代理指標。CI・自動更新・ミラー経由を含み、ユーザー数ではない。npm以外の配布経路（ネイティブインストーラ等）は含まない。',
+    interpretation: 'npm経由で配布された Claude Code CLI の量。CI・自動更新・ミラー経由を含み、ユーザー数ではない（更新のたびに数えられるため、リリース頻度でも増減する）。公式の推奨はネイティブインストーラで、Homebrew・WinGet・Linuxパッケージ等の経路も含まない。npmからほかの経路への移行が進むと、普及が進んでも伸びが鈍く見えることがある。',
+    since: '2025-01-01',
+  },
+  {
+    id: 'npm-claude-agent-sdk-downloads',
+    pkg: '@anthropic-ai/claude-agent-sdk',
+    label: 'Claude Agent SDK npmダウンロード数（@anthropic-ai/claude-agent-sdk）',
+    interpretation: 'Claude Code の仕組みを使ったエージェント開発の代理指標。依存パッケージ経由の間接インストールやCIを含み、開発者数・利用者数ではない。Python版は含まない（PyPIの指標を参照）。',
     since: '2025-01-01',
   },
   {
@@ -91,11 +101,6 @@ export async function fetchNpmDownloads(pkg: string, from: string, to: string, f
   return trimZeros(mergePoints([], all));
 }
 
-/** Apply gap marking on the full merged history (needs context before the fetch window). */
-function withGaps(series: MetricSeries): MetricSeries {
-  return { ...series, points: markGaps(series.points) };
-}
-
 /**
  * A 0 inside the series where the trailing average is large is almost
  * certainly an aggregation gap on npm's side, not a real observation. Store it
@@ -109,38 +114,6 @@ export function markGaps(points: MetricPoint[], window = 7, minAvg = 1000): Metr
     const avg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : 0;
     return avg >= minAvg ? { ...p, value: null, note: GAP_NOTE } : p;
   });
-}
-
-/** Merge by date (incoming wins), ascending. */
-export function mergePoints(existing: MetricPoint[], incoming: MetricPoint[]): MetricPoint[] {
-  const m = new Map(existing.map((p) => [p.date, p]));
-  for (const p of incoming) m.set(p.date, p);
-  return [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/**
- * Insert or merge a series; a collected metric is removed from `planned`.
- * If the merged points are identical to what is stored, the stored
- * provenance (retrievedAt etc.) is kept so that a no-op run leaves the file
- * byte-identical and the daily workflow makes no commit.
- */
-export function upsertSeries(file: MetricsFile, series: MetricSeries): MetricsFile {
-  const prev = file.series.find((s) => s.id === series.id);
-  let merged = withGaps({ ...series, points: mergePoints(prev?.points ?? [], series.points) });
-  if (prev && JSON.stringify(prev.points) === JSON.stringify(merged.points)) merged = { ...merged, provenance: prev.provenance };
-  const idx = file.series.findIndex((s) => s.id === series.id);
-  const next = idx >= 0 ? file.series.map((s, i) => (i === idx ? merged : s)) : [...file.series, merged];
-  return { ...file, planned: file.planned.filter((p) => p.id !== series.id), series: next };
-}
-
-/** Pretty JSON with one metric point per line to keep diffs small. */
-export function stringifyMetrics(file: MetricsFile): string {
-  return (
-    JSON.stringify(file, null, 2).replace(
-      /\{\n\s+"date": ("[^"]+"),\n\s+"value": ([^,\n]+),\n\s+"valueKind": ("[^"]+")(,\n\s+"note": ("[^"]*"))?\n\s+\}/g,
-      (_m, d, v, k, _n, note) => `{ "date": ${d}, "value": ${v}, "valueKind": ${k}${note ? `, "note": ${note}` : ''} }`,
-    ) + '\n'
-  );
 }
 
 /** Collect all NPM_METRICS into the given metrics file. Returns per-metric results. */
@@ -166,6 +139,7 @@ export async function collectNpm(
       file = upsertSeries(file, {
         id: m.id,
         label: m.label,
+        measure: 'daily-count',
         interpretation: m.interpretation,
         provenance: {
           source: 'npm-downloads-api',
@@ -179,7 +153,7 @@ export async function collectNpm(
           note: 'UTC日単位。CI・ミラー・自動更新を含む。',
         },
         points,
-      });
+      }, markGaps);
       results.push({ id: m.id, ok: true, message: `${points.length} days fetched (${points[0].date}..${points.at(-1)!.date})` });
     } catch (e) {
       results.push({ id: m.id, ok: false, message: (e as Error).message });

@@ -11,8 +11,8 @@
 | データ | JSON + JSON Schema（draft 2020-12） | Git管理で差分レビュー可能、DB不要 |
 | 検証 | Ajv + 独自の整合性チェック | `npm run validate` |
 | テスト | Vitest | 分析関数・収集アダプタ・データ検証 |
-| 収集 | Node（tsx）スクリプト | GitHub Actions cron（`.github/workflows/daily.yml`）で平日の引け後に実行 |
-| ホスティング | Cloudflare Workers（静的アセットのみ、`wrangler.jsonc`）。Custom Domain: ant-observatory.tariki-code.tokyo | GitHub Actions から `wrangler deploy`。`DEPLOY_ENABLED` を有効にするまで未デプロイ |
+| 収集 | Node（tsx）スクリプト | GitHub Actions cron（`.github/workflows/daily.yml`）で毎日 22:47 UTC（米国市場の引け後）に実行 |
+| ホスティング | Cloudflare Workers（静的アセットのみ、`wrangler.jsonc`）。Custom Domain: ant-observatory.tariki-code.tokyo | GitHub Actions から `wrangler deploy`（`DEPLOY_ENABLED=true` で有効。2026-11-28 から公開中） |
 
 Cloudflare D1 は、データ量・更新頻度が JSON の Git 管理で扱えなくなった時点で検討する（Phase 3 以降）。
 
@@ -25,13 +25,18 @@ collectors/            データ収集（外部I/O）— src/ には依存しな
   providers/massive.ts      推奨。Massive 日足（レート制御・ET日付・取得元切替時は置換）
   providers/alphavantage.ts 予備
   storage.ts           data/prices/*.json への書き込み（サンプル拒否・同一取得元のみマージ）
+  metrics-file.ts      data/metrics/*.json の共通処理（マージ・無変更時のバイト一致・差分の小さい整形）
   npm-downloads.ts     npm Registry Downloads API → data/metrics/technology.json（差分取得・欠測処理）
-  run.ts               `npm run collect [--task=prices,npm]`
+  pypi-downloads.ts    pypistats.org → data/metrics/technology.json（直近180日を取得して蓄積）
+  snapshots.ts         Homebrew 直近30日インストール数・GitHub Star 数（取得日ごとに1点）
+  anthropic-news.ts    Anthropic 公式ニュース（sitemap.xml＋記事メタ情報）→ data/news.json
+  run.ts               `npm run collect [--task=prices,npm,pypi,snapshots,news]`
 data/                  観測データ（唯一の受け渡し層）
   company.json         上場情報（Fact 単位で出典ID付き）
   sources.json         出典レジストリ（ID → URL/公表日/取得日）
   universe.json        比較銘柄・分類・TradingViewシンボル・分析用シンボル
-  events.json          イベント
+  events.json          イベント（手動で確認・登録）
+  news.json            Anthropic 公式ニュース一覧（自動収集。タイトル・公開日・リンクのみ）
   prices/<ID>.json     日次OHLCV（収集後に生成。Git管理外、CIではActionsキャッシュで保持）
   metrics/*.json       Technology / Fundamentals / Share Structure（planned + series）
   briefs/index.json    日次レポート
@@ -55,9 +60,9 @@ docs/                  設計書
 ```
 外部API ──(collectors/*)──▶ data/*.json ──(npm run validate)──▶ astro build ──▶ dist/（静的HTML）
 
-GitHub Actions（daily.yml, 平日 22:47 UTC）
+GitHub Actions（daily.yml, 毎日 22:47 UTC）
   checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build:public
-  → data/prices をキャッシュへ保存 → data/metrics の差分をコミット → dist を成果物として保存（7日）
+  → data/prices をキャッシュへ保存 → data/metrics・data/news.json の差分をコミット → dist を成果物として保存（7日）
   → データに変更があり DEPLOY_ENABLED=true なら、deploy ジョブが main の最新を build:public してデプロイ
 
 GitHub Actions（deploy.yml, main への push・手動）

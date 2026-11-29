@@ -40,12 +40,13 @@
 | 相対パフォーマンスチャート上へのイベントマーカー | ✅（データ収集後に表示） |
 | 発表後1/3/5/20営業日の騰落率・超過リターン | 🟡 ビルド時に自動算出 |
 | 分類別の平均・中央値・ばらつき・サンプル数 | 🟡 |
+| Anthropic 公式ニュースの自動収集・一覧表示（タイトル・公開日・リンク） | ✅ |
 
 ## ③ Daily Brief — ⬜（Phase 3）
 表示枠と JSON スキーマ（`schemas/briefs.schema.json`）のみ。事実（出典必須）と解釈（確度・根拠番号）を分離した構造。
 
 ## ④ Technology — 🟡（Phase 2）
-観測予定指標を `data/metrics/technology.json` の `planned` で管理し、画面に「計画中」として表示。
+収集中の指標（npm・PyPI・Homebrew・GitHub Star）を「配布・インストール」「開発者の関心」に分けて表示。観測予定指標は `data/metrics/technology.json` の `planned` で管理し、画面に「計画中」「保留」として表示。
 
 ## ⑤ Fundamentals — 🟡（Phase 2）
 SEC EDGAR を一次情報源とする。登録前は「未登録」と表示。

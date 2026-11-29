@@ -130,7 +130,7 @@ describe('npm downloads collector', () => {
 
 describe('collect task parsing', () => {
   it('defaults to all tasks and rejects unknown ones', () => {
-    expect(parseTasks([])).toEqual(['prices', 'npm']);
+    expect(parseTasks([])).toEqual(['prices', 'npm', 'pypi', 'snapshots', 'news']);
     expect(parseTasks(['--task=npm'])).toEqual(['npm']);
     expect(() => parseTasks(['--task=foo'])).toThrow();
   });

@@ -29,6 +29,7 @@ export function schemaFor(rel: string): string | null {
   if (rel.startsWith('prices/')) return 'price-series.schema.json';
   if (rel.startsWith('metrics/')) return 'metrics.schema.json';
   if (rel === 'briefs/index.json') return 'briefs.schema.json';
+  if (rel === 'news.json') return 'news.schema.json';
   return null;
 }
 
@@ -124,6 +125,21 @@ export function validateData(dataDir = join(ROOT, 'data')): ValidationReport {
       if (new Set(dates).size !== dates.length) errors.push(`${rel}: ${s.id} duplicate point dates`);
       if (dates.some((x: string, i: number) => i > 0 && x < dates[i - 1])) errors.push(`${rel}: ${s.id} points not sorted by date`);
     }
+  }
+
+  {
+    const items = docs['news.json']?.items ?? [];
+    const ids = new Set<string>();
+    const urls = new Set<string>();
+    for (const n of items) {
+      if (ids.has(n.id)) errors.push(`news.json: duplicate id ${n.id}`);
+      if (urls.has(n.url)) errors.push(`news.json: duplicate url ${n.url}`);
+      ids.add(n.id);
+      urls.add(n.url);
+      if (n.id !== `anthropic-news-${n.url.split('/').pop()}`) errors.push(`news.json: id ${n.id} does not match url ${n.url}`);
+    }
+    const dated = items.map((n: any) => n.publishedAt ?? '');
+    if (dated.some((d: string, i: number) => i > 0 && d > dated[i - 1])) errors.push('news.json: items not sorted newest first');
   }
 
   for (const b of docs['briefs/index.json']?.briefs ?? []) for (const f of b.facts) f.sourceIds.forEach((s: string) => need('briefs/index.json', s));
