@@ -2357,10 +2357,10 @@
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
         "observedAt": "2026-11-29",
-        "retrievedAt": "2026-11-29T02:35:01.998Z"
+        "retrievedAt": "2026-11-29T02:44:47.445Z"
       },
       "points": [
-        { "date": "2026-11-29", "value": 201979, "valueKind": "measured" }
+        { "date": "2026-11-29", "value": 201980, "valueKind": "measured" }
       ]
     },
     {
