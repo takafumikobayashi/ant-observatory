@@ -1,0 +1,35 @@
+---
+/** Collected Anthropic news: date, title, link. No body text, no classification. */
+import { news } from '../lib/data';
+import { fmtDate } from '../lib/format';
+import { t } from '../i18n/ja';
+interface Props { limit?: number }
+const { limit = 30 } = Astro.props;
+const N = t.news;
+const shown = news.slice(0, limit);
+---
+{news.length === 0 ? (
+  <p class="muted small">{N.empty}</p>
+) : (
+  <>
+    <ol class="news">
+      {shown.map((n) => (
+        <li>
+          <time datetime={n.publishedAt ?? undefined} class="num muted">{n.publishedAt ? fmtDate(n.publishedAt) : N.noDate}</time>
+          <a href={n.url} target="_blank" rel="noopener noreferrer">{n.title}</a>
+        </li>
+      ))}
+    </ol>
+    <p class="muted small foot">{N.showing(shown.length, news.length)} · {N.source}</p>
+  </>
+)}
+<style>
+  .news { list-style: none; margin: 0; padding: 0; }
+  .news li { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 14px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 0.9rem; }
+  .news li:last-child { border-bottom: 0; }
+  .news time { font-size: 0.8rem; padding-top: 1px; }
+  .news a { overflow-wrap: anywhere; }
+  .foot { margin: 10px 0 0; }
+  .small { font-size: 0.78rem; }
+  @media (max-width: 560px) { .news li { grid-template-columns: 1fr; } }
+</style>

@@ -1,9 +1,13 @@
 /**
- * Entry point: `npm run collect [-- --task=prices,npm] [--only=ANT,NVDA] [--strict]`
+ * Entry point: `npm run collect [-- --task=prices,npm,pypi,snapshots,news] [--only=ANT,NVDA] [--strict]`
  *
  * Tasks (default: all):
  *   prices  daily prices for data/universe.json via PRICE_PROVIDER → data/prices/<ID>.json
- *   npm     npm download counts (no key)                       → data/metrics/technology.json
+ *   npm       npm download counts (no key)                     → data/metrics/technology.json
+ *   pypi      PyPI download counts via pypistats (no key)      → data/metrics/technology.json
+ *   snapshots Homebrew installs (30d) + GitHub stars, one point per day
+ *             (no key; GITHUB_TOKEN optional)                  → data/metrics/technology.json
+ *   news      Anthropic official news (sitemap + page metadata) → data/news.json
  *
  * Per-item failures are reported but do not fail the run (data/ is validated
  * afterwards). Pass --strict to exit non-zero on any failure.
@@ -19,6 +23,10 @@ import { createAlphaVantageProvider } from './providers/alphavantage';
 import { createMassiveProvider } from './providers/massive';
 import { writePriceSeries } from './storage';
 import { collectNpm } from './npm-downloads';
+import { collectPypi } from './pypi-downloads';
+import { collectSnapshots } from './snapshots';
+import { collectAnthropicNews } from './anthropic-news';
+import type { CollectResult } from './metrics-file';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DATA = join(ROOT, 'data');
@@ -38,7 +46,7 @@ export function selectProvider(env: Record<string, string | undefined>): PricePr
   }
 }
 
-const TASKS = ['prices', 'npm'] as const;
+const TASKS = ['prices', 'npm', 'pypi', 'snapshots', 'news'] as const;
 type Task = (typeof TASKS)[number];
 
 export function parseTasks(argv: string[]): Task[] {
@@ -95,23 +103,42 @@ async function collectPrices(): Promise<number> {
   return failures;
 }
 
-async function collectNpmTask(): Promise<number> {
+function report(task: string, results: CollectResult[]): number {
   let failures = 0;
-  for (const r of await collectNpm(join(DATA, 'metrics', 'technology.json'))) {
-    if (r.ok) console.log(`[collect:npm] ${r.id}: ${r.message}`);
+  for (const r of results) {
+    if (r.ok) console.log(`[collect:${task}] ${r.id}: ${r.message}`);
     else {
       failures++;
-      warn(`npm ${r.id} failed: ${r.message}`);
+      warn(`${task} ${r.id} failed: ${r.message}`);
     }
   }
   return failures;
+}
+
+const TECHNOLOGY = () => join(DATA, 'metrics', 'technology.json');
+
+/**
+ * Keyless tasks are independent: an unexpected error in one is reported as a
+ * failure and never stops the others (or the validate/build/commit steps
+ * after `npm run collect` in daily.yml).
+ */
+export async function runTask(task: string, fn: () => Promise<CollectResult[]>): Promise<number> {
+  try {
+    return report(task, await fn());
+  } catch (e) {
+    warn(`${task} failed: ${(e as Error).message}`);
+    return 1;
+  }
 }
 
 async function main() {
   const tasks = parseTasks(_p.argv);
   let failures = 0;
   if (tasks.includes('prices')) failures += await collectPrices();
-  if (tasks.includes('npm')) failures += await collectNpmTask();
+  if (tasks.includes('npm')) failures += await runTask('npm', () => collectNpm(TECHNOLOGY()));
+  if (tasks.includes('pypi')) failures += await runTask('pypi', () => collectPypi(TECHNOLOGY()));
+  if (tasks.includes('news')) failures += await runTask('news', () => collectAnthropicNews(join(DATA, 'news.json')));
+  if (tasks.includes('snapshots')) failures += await runTask('snapshots', () => collectSnapshots(TECHNOLOGY(), { githubToken: _p.env.GITHUB_TOKEN }));
   console.log(`[collect] done: ${tasks.join(', ')} · ${failures} failure(s)`);
   if (failures && _p.argv.includes('--strict')) _p.exit(1);
 }

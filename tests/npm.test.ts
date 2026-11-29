@@ -14,7 +14,7 @@ import {
   upsertSeries,
 } from '../collectors/npm-downloads';
 import { ProviderResponseError } from '../collectors/types';
-import { parseTasks } from '../collectors/run';
+import { parseTasks, runTask } from '../collectors/run';
 import { movingAverage, periodComparison } from '../src/lib/analysis';
 import type { MetricsFile } from '../src/lib/types';
 
@@ -130,9 +130,15 @@ describe('npm downloads collector', () => {
 
 describe('collect task parsing', () => {
   it('defaults to all tasks and rejects unknown ones', () => {
-    expect(parseTasks([])).toEqual(['prices', 'npm']);
+    expect(parseTasks([])).toEqual(['prices', 'npm', 'pypi', 'snapshots', 'news']);
     expect(parseTasks(['--task=npm'])).toEqual(['npm']);
     expect(() => parseTasks(['--task=foo'])).toThrow();
+  });
+
+  it('runTask turns an unexpected error into a failure instead of throwing', async () => {
+    expect(await runTask('x', async () => { throw new Error('boom'); })).toBe(1);
+    expect(await runTask('x', async () => [{ id: 'a', ok: true, message: '' }, { id: 'b', ok: false, message: 'e' }])).toBe(1);
+    expect(await runTask('x', async () => [{ id: 'a', ok: true, message: '' }])).toBe(0);
   });
 });
 

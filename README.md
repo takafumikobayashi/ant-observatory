@@ -28,7 +28,7 @@ APIキーなしで全ページを確認できます（分析用の株価デー�
 | `npm test` | テスト（Vitest） |
 | `npm run check` | 型チェック（astro check） |
 | `npm run validate` | `data/` の JSON Schema・整合性検証 |
-| `npm run collect` | データ収集。`--task=prices,npm`（既定は両方）。株価は `.env` でプロバイダ設定（既定は取得しない）、npmダウンロード数はキー不要 |
+| `npm run collect` | データ収集。`--task=prices,npm,pypi,snapshots,news`（既定はすべて）。株価は `.env` でプロバイダ設定（既定は取得しない）。普及指標（npm・PyPI・Homebrew・GitHub）と公式ニュースはキー不要 |
 
 ## 株価データの収集（任意・自分のPCでの分析用）
 
@@ -47,11 +47,23 @@ npm run validate && npm run build && npm run preview
 - 取得元を切り替えたときは `data/prices/*.json` を削除してから取り直してください（別の取得元のファイルは混ぜずに置き換えます）。
 - 株価ファイルは再配布条件の都合で Git にコミットしません（`.gitignore` 済み）。利用条件は `docs/DATA_SOURCES.md` を参照。
 
-## npm ダウンロード数の収集
+## 普及指標の収集（キー不要）
 
 ```bash
-npm run collect -- --task=npm   # data/metrics/technology.json を差分更新（直近3日は再取得）
+npm run collect -- --task=npm        # npm ダウンロード数（差分更新、直近3日は再取得）
+npm run collect -- --task=pypi       # PyPI ダウンロード数（pypistats.org、直近180日分を取得して蓄積）
+npm run collect -- --task=snapshots  # Homebrew 直近30日インストール数・GitHub Star 数（取得日の値を1点追加）
 ```
+
+いずれも `data/metrics/technology.json` に書き込みます。
+
+## 公式ニュースの収集（キー不要）
+
+```bash
+npm run collect -- --task=news   # anthropic.com/news の新しい記事のタイトル・公開日・リンクを data/news.json に追加
+```
+
+RSS がないため sitemap.xml から記事を見つけ、新しい記事のページだけを1秒間隔で取得します。本文は保存しません。Homebrew と GitHub は過去の値を取得できないため、履歴は収集を始めた日（2026-11-29）から積み上がります。`GITHUB_TOKEN` があれば GitHub API のレート制限が緩和されます（なくても動きます）。
 
 ## 公開用ビルドと自分用ビルド
 
@@ -60,17 +72,16 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 | | `npm run build`（自分用） | `npm run build:public`（公開用） |
 |---|---|---|
 | TradingView のチャート・相場一覧 | 表示 | 表示 |
-| IPO情報・イベント・npm ダウンロード数 | 表示 | 表示 |
+| IPO情報・イベント・普及指標（npm・PyPI・Homebrew・GitHub） | 表示 | 表示 |
 | 騰落率・ドローダウン・相対パフォーマンス・相関・出来高異常・イベント後リターン | 表示 | **非掲載**（説明と TradingView の比較チャートに置き換え） |
 
 公開用ビルドは `PUBLIC_BUILD=1` で株価データを一切読み込まず、最後に `scripts/verify-public-dist.ts` で `dist/` に株価データや計算値が含まれていないことを検査します（含まれていればビルド失敗）。デプロイには必ず公開用ビルドを使います。
 
 ## 自動実行（GitHub Actions）
 
-- `.github/workflows/daily.yml`：平日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build:public を実行し、`data/metrics/` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
+- `.github/workflows/daily.yml`：毎日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build:public を実行し、`data/metrics/`・`data/news.json` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし。ただし Homebrew・GitHub の値は毎日1点ずつ増えるため、通常は毎日コミットされます）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
 - `.github/workflows/ci.yml`：push / pull request ごとに validate → test → check → build → build:public。
-- リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。
-- デプロイ手順は含めていません（公開方針の確定後に追加）。
+- リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。デプロイ関連の設定は次節を参照。
 
 ## 公開（Cloudflare Workers）
 
@@ -81,7 +92,7 @@ npm run collect -- --task=npm   # data/metrics/technology.json を差分更新�
 | ワークフロー | タイミング | 内容 |
 |---|---|---|
 | `deploy.yml` | main への push、手動実行 | validate → test → build:public → `wrangler deploy` |
-| `daily.yml` | 平日 22:47 UTC | データに変更があったときだけ、そのデータのコミットを build:public してデプロイ（`deploy` ジョブ） |
+| `daily.yml` | 毎日 22:47 UTC | データに変更があったときだけ、そのデータのコミットを build:public してデプロイ（`deploy` ジョブ） |
 
 どちらのデプロイも同じ同時実行グループ（`deploy-production`）で1件ずつ実行し、**実行開始時点の main の最新**をビルドして公開します（きっかけになったコミットではなく）。実行は開始順に1件ずつなので、後の実行が前の実行より古い main を公開することはありません。GitHub は待機中の実行を1件しか保持せず、新しく待機した実行が前の待機を置き換えますが、置き換えた側が最新の main を公開するので取りこぼしません（`scripts/deploy-main.sh`）。
 

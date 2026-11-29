@@ -8,6 +8,10 @@
     "anthropic-ipo-close": { "title": "Anthropic announces closing of initial public offering, including full exercise of underwriters' option to purchase additional shares, and closing of concurrent private placement", "url": "https://www.anthropic.com/news/ipo-close", "publisher": "Anthropic", "publishedAt": "2026-11-20", "retrievedAt": "2026-11-25" },
     "sec-424b4": { "title": "Anthropic, PBC — Form 424B4 Prospectus (Accession 0001628280-26-074944)", "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/0001628280-26-074944-index.htm", "publisher": "SEC EDGAR", "publishedAt": "2026-11-19", "retrievedAt": "2026-11-25" },
     "npm-downloads-api": { "title": "npm Registry Downloads API (download-counts)", "url": "https://github.com/npm/registry/blob/main/docs/download-counts.md", "publisher": "npm, Inc.", "retrievedAt": "2026-11-28" },
+    "anthropic-news": { "title": "Anthropic Newsroom (sitemap.xml + article metadata)", "url": "https://www.anthropic.com/news", "publisher": "Anthropic", "retrievedAt": "2026-11-29" },
+    "pypistats-api": { "title": "PyPI Stats API", "url": "https://pypistats.org/api/", "publisher": "pypistats.org", "retrievedAt": "2026-11-29" },
+    "homebrew-analytics": { "title": "Homebrew Analytics (formulae.brew.sh)", "url": "https://docs.brew.sh/Analytics", "publisher": "Homebrew", "retrievedAt": "2026-11-29" },
+    "github-api": { "title": "GitHub REST API — Repositories", "url": "https://docs.github.com/en/rest/repos/repos#get-a-repository", "publisher": "GitHub, Inc.", "retrievedAt": "2026-11-29" },
     "sec-edgar-company": { "title": "EDGAR company filings — Anthropic, PBC (CIK 0002130357)", "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0002130357", "publisher": "SEC EDGAR", "retrievedAt": "2026-11-25" }
   }
 }

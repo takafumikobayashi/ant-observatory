@@ -146,9 +146,18 @@ export interface MetricPoint {
   note?: string;
 }
 
+/**
+ * How a metric point is measured.
+ * - daily-count: the count for that UTC day (summable; e.g. npm downloads)
+ * - snapshot: a value read on that day (not summable; e.g. GitHub stars,
+ *   Homebrew rolling 30-day install count). Default: daily-count.
+ */
+export type MetricMeasure = 'daily-count' | 'snapshot';
+
 export interface MetricSeries {
   id: string;
   label: string;
+  measure?: MetricMeasure;
   /** What this metric is a proxy for, and its limits */
   interpretation: string;
   provenance: Provenance;
@@ -161,6 +170,24 @@ export interface MetricsFile {
   /** Planned metrics not yet collected (shown as "未取得") */
   planned: { id: string; label: string; source: string; status: 'planned' | 'blocked' | 'in-progress'; note?: string }[];
   series: MetricSeries[];
+}
+
+/** An official news article found by the collector (title + link only, never body text). */
+export interface NewsItem {
+  id: string;
+  source: 'anthropic-news';
+  url: string;
+  title: string;
+  /** Publication date stated by the page; null if the page does not state it */
+  publishedAt: string | null;
+  retrievedAt: string;
+}
+
+export interface NewsFile {
+  schemaVersion: 1;
+  items: NewsItem[];
+  /** /news/ URLs that are listing pages, not articles (not fetched again) */
+  nonArticleUrls: string[];
 }
 
 export interface DailyBrief {

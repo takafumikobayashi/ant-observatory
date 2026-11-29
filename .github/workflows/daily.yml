@@ -6,6 +6,9 @@
 #   - Variables: PRICE_PROVIDER (none | massive | alphavantage). Default: none (prices skipped).
 #   - Secrets:   MASSIVE_API_KEY or ALPHAVANTAGE_API_KEY (only for the selected provider).
 #   Massive free tier is personal-use only: check the terms before enabling it on a public repo.
+# Adoption metrics (npm, PyPI, Homebrew, GitHub stars) and Anthropic news
+# (data/news.json: titles + links from the sitemap) need no keys. Homebrew
+# and GitHub values are daily snapshots, so a run normally commits every day.
 # Price data is NOT committed (licensing: see docs/DATA_SOURCES.md). It is kept
 # between runs in the Actions cache only, and used for the build.
 # Deploy: when data changed and DEPLOY_ENABLED=true, the `deploy` job builds the
@@ -17,11 +20,13 @@ name: Daily collect
 
 on:
   schedule:
-    # 22:47 UTC Mon–Fri (cron is evaluated in UTC, including the weekday):
-    # after the US close in both EST (21:00 UTC) and EDT (20:00 UTC); = 07:47 JST
-    # the next morning. An off-peak minute is used because GitHub delays or
+    # 22:47 UTC every day (cron is evaluated in UTC). Weekends are included so
+    # npm counts (which exist for every day) reach the site without waiting for
+    # Monday; on days with no new data nothing is committed or deployed.
+    # The time is after the US close in both EST (21:00 UTC) and EDT (20:00 UTC);
+    # = 07:47 JST the next morning. An off-peak minute is used because GitHub delays or
     # drops scheduled runs under load, which is heaviest at :00 and :30.
-    - cron: '47 22 * * 1-5'
+    - cron: '47 22 * * *'
   workflow_dispatch:
 
 permissions:
@@ -59,6 +64,8 @@ jobs:
           PRICE_PROVIDER: ${{ vars.PRICE_PROVIDER || 'none' }}
           MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+          # Only raises the GitHub API rate limit for public repo star counts.
+          GITHUB_TOKEN: ${{ github.token }}
         run: npm run collect
 
       - run: npm run validate
@@ -80,7 +87,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/metrics
+          git add data/metrics data/news.json
           if git diff --cached --quiet; then
             echo "No data changes."
             echo "changed=false" >> "$GITHUB_OUTPUT"

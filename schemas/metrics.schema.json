@@ -74,6 +74,12 @@
           "label": {
             "type": "string"
           },
+          "measure": {
+            "enum": [
+              "daily-count",
+              "snapshot"
+            ]
+          },
           "interpretation": {
             "type": "string"
           },

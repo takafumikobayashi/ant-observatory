@@ -60,4 +60,18 @@ describe('validator catches bad data', () => {
     edit(d, 'company.json', (j) => (j.listing.ipoPrice.sources = []));
     expect(validateData(d).errors.join()).toMatch(/ipoPrice is measured but has no source/);
   });
+
+  it('news: duplicates, id/url mismatch, order and non-anthropic URLs', () => {
+    const d = copyData();
+    edit(d, 'news.json', (j) => j.items.push({ ...j.items[0] }));
+    expect(validateData(d).errors.join()).toMatch(/duplicate id .*duplicate url|duplicate url/);
+    const d2 = copyData();
+    edit(d2, 'news.json', (j) => ((j.items[0].id = 'anthropic-news-other'), j.items.reverse()));
+    const e2 = validateData(d2).errors.join();
+    expect(e2).toMatch(/does not match url/);
+    expect(e2).toMatch(/not sorted newest first/);
+    const d3 = copyData();
+    edit(d3, 'news.json', (j) => (j.items[0].url = 'https://example.com/news/x'));
+    expect(validateData(d3).errors.length).toBeGreaterThan(0);
+  });
 });
