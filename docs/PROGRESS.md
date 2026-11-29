@@ -43,6 +43,8 @@
 - Homebrew・GitHub の値は毎日1点増えるため、`daily.yml` は通常毎日コミット・デプロイする
 - pypistats は IP 単位のレート制限があり、短時間に繰り返すと 429 になる（2026-11-29 に確認）。失敗しても他の指標の収集は続く
 - ニュース収集は anthropic.com のページ構造（og:title・article:published_time）に依存する。取得に失敗した記事は保存せず、次回に再試行する
+- 2026-11-29 の初回手動実行で WIF のトークン交換が 401 になった。原因はルールの subject の形式：このリポジトリは GitHub の immutable subject（`repo:takafumikobayashi@41223057/ant-observatory@1471618978:ref:refs/heads/main`）を使っており、ID なしの `repo:takafumikobayashi/ant-observatory:...` と一致しなかった。Console のルール修正後に再実行して確認する。ルール修正後も 401 が続き、Console の認証イベントで原因が `workspace_id_required` と判明（ルールが特定のワークスペースに絞られていない場合は `ANTHROPIC_WORKSPACE_ID` が必須）。Variables に Default ワークスペースの ID を登録して認証は成功した（2026-11-29 02:50 UTC）。続いて API が `credit balance is too low`（400）を返したため、API クレジットの購入待ち。`daily.yml` では OIDC トークンの照合用の項目（sub・aud・repository など、署名なしのペイロードのみ）もログに出す
+- GitHub の「Re-run jobs」は元のコミットで再実行するため、間に main が進んでいるとデータの push が拒否される（2026-11-29 に発生）。commit ステップで、push が拒否されたら main に rebase して再 push するようにした。データは `HEAD:main` に push するため、collect ジョブは main でのみ実行する（他のブランチから手動実行すると、そのブランチの未マージのコミットが main に入ってしまうため。レビュー指摘）
 - `daily.yml` の collect ジョブは `id-token: write` を持つ（WIF 用）。同じジョブで依存パッケージのコードも動くため、Anthropic 側のサービスアカウントは専用ワークスペース・利用上限付きにしておく
 - `daily.yml` は main へ直接 push する。ブランチ保護を設定する場合は調整が必要
 - ロックアップ解除日は未確認（`null`）。424B4 本文を確認して登録すること

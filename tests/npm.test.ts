@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -136,6 +136,9 @@ describe('collect task parsing', () => {
   });
 
   it('runTask turns an unexpected error into a failure instead of throwing', async () => {
+    // Silence the warnings: in GitHub Actions they become ::warning:: annotations.
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
     expect(await runTask('x', async () => { throw new Error('boom'); })).toBe(1);
     expect(await runTask('x', async () => [{ id: 'a', ok: true, message: '' }, { id: 'b', ok: false, message: 'e' }])).toBe(1);
     expect(await runTask('x', async () => [{ id: 'a', ok: true, message: '' }])).toBe(0);
