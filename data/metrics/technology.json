@@ -1890,8 +1890,8 @@
         "source": "pypistats-api",
         "sourceName": "PyPI Stats (pypistats.org)",
         "sourceUrl": "https://pypistats.org/packages/anthropic",
-        "observedAt": "2026-11-27",
-        "retrievedAt": "2026-11-29T00:17:17.931Z",
+        "observedAt": "2026-11-28",
+        "retrievedAt": "2026-11-29T02:34:57.621Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -2078,7 +2078,8 @@
         { "date": "2026-11-24", "value": 8860513, "valueKind": "measured" },
         { "date": "2026-11-25", "value": 8631586, "valueKind": "measured" },
         { "date": "2026-11-26", "value": 7093499, "valueKind": "measured" },
-        { "date": "2026-11-27", "value": 6131535, "valueKind": "measured" }
+        { "date": "2026-11-27", "value": 6131535, "valueKind": "measured" },
+        { "date": "2026-11-28", "value": 4441680, "valueKind": "measured" }
       ]
     },
     {
@@ -2090,8 +2091,8 @@
         "source": "pypistats-api",
         "sourceName": "PyPI Stats (pypistats.org)",
         "sourceUrl": "https://pypistats.org/packages/claude-agent-sdk",
-        "observedAt": "2026-11-27",
-        "retrievedAt": "2026-11-29T00:17:21.181Z",
+        "observedAt": "2026-11-28",
+        "retrievedAt": "2026-11-29T02:35:00.700Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -2278,7 +2279,8 @@
         { "date": "2026-11-24", "value": 1736662, "valueKind": "measured" },
         { "date": "2026-11-25", "value": 1660398, "valueKind": "measured" },
         { "date": "2026-11-26", "value": 1391124, "valueKind": "measured" },
-        { "date": "2026-11-27", "value": 1208927, "valueKind": "measured" }
+        { "date": "2026-11-27", "value": 1208927, "valueKind": "measured" },
+        { "date": "2026-11-28", "value": 842678, "valueKind": "measured" }
       ]
     },
     {
@@ -2295,10 +2297,10 @@
         "valueKind": "measured",
         "note": "取得日時点の直近30日のインストール件数（Homebrew 公開集計）。アップグレード・再インストールを含み、ユニークユーザー数ではない。",
         "observedAt": "2026-11-29",
-        "retrievedAt": "2026-11-29T00:17:21.298Z"
+        "retrievedAt": "2026-11-29T02:35:01.082Z"
       },
       "points": [
-        { "date": "2026-11-29", "value": 129407, "valueKind": "measured" }
+        { "date": "2026-11-29", "value": 131867, "valueKind": "measured" }
       ]
     },
     {
@@ -2315,10 +2317,10 @@
         "valueKind": "measured",
         "note": "取得日時点の直近30日のインストール件数（Homebrew 公開集計）。アップグレード・再インストールを含み、ユニークユーザー数ではない。",
         "observedAt": "2026-11-29",
-        "retrievedAt": "2026-11-29T00:17:21.332Z"
+        "retrievedAt": "2026-11-29T02:35:01.306Z"
       },
       "points": [
-        { "date": "2026-11-29", "value": 44771, "valueKind": "measured" }
+        { "date": "2026-11-29", "value": 45304, "valueKind": "measured" }
       ]
     },
     {
@@ -2335,10 +2337,10 @@
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
         "observedAt": "2026-11-29",
-        "retrievedAt": "2026-11-29T00:17:21.884Z"
+        "retrievedAt": "2026-11-29T02:35:01.698Z"
       },
       "points": [
-        { "date": "2026-11-29", "value": 157414, "valueKind": "measured" }
+        { "date": "2026-11-29", "value": 157430, "valueKind": "measured" }
       ]
     },
     {
@@ -2355,10 +2357,10 @@
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
         "observedAt": "2026-11-29",
-        "retrievedAt": "2026-11-29T00:17:22.322Z"
+        "retrievedAt": "2026-11-29T02:35:01.998Z"
       },
       "points": [
-        { "date": "2026-11-29", "value": 201945, "valueKind": "measured" }
+        { "date": "2026-11-29", "value": 201979, "valueKind": "measured" }
       ]
     },
     {
@@ -2375,10 +2377,10 @@
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
         "observedAt": "2026-11-29",
-        "retrievedAt": "2026-11-29T00:17:22.743Z"
+        "retrievedAt": "2026-11-29T02:35:02.266Z"
       },
       "points": [
-        { "date": "2026-11-29", "value": 10120, "valueKind": "measured" }
+        { "date": "2026-11-29", "value": 10121, "valueKind": "measured" }
       ]
     }
   ]
