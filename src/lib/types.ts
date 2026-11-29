@@ -190,6 +190,22 @@ export interface NewsFile {
   nonArticleUrls: string[];
 }
 
+/** AI translation of a news title (data/news-ja.json), kept apart from the collected facts. */
+export interface NewsJaItem {
+  /** Same id as the NewsItem */
+  id: string;
+  titleJa: string;
+  /** The English title this translation was made from */
+  sourceTitle: string;
+  model: string;
+  generatedAt: string;
+}
+
+export interface NewsJaFile {
+  schemaVersion: 1;
+  items: NewsJaItem[];
+}
+
 export interface DailyBrief {
   date: string;
   generatedAt: string;

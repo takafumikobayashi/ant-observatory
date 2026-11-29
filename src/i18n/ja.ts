@@ -104,7 +104,10 @@ export const ja = {
   },
   news: {
     title: 'Anthropic 公式ニュース（自動収集）',
-    lead: 'anthropic.com/news に掲載された記事のタイトル・公開日・リンクを毎日自動で取得しています。分類や要約はしていません。上のタイムラインには、内容を確認したものだけを手動でイベントとして登録します。',
+    lead: 'anthropic.com/news に掲載された記事のタイトル・公開日・リンクを毎日自動で取得しています。日本語タイトルは英語の原題をAIで翻訳したもので、誤訳を含む可能性があります（原題を併記）。要約・分類はしていません。上のタイムラインには、内容を確認したものだけを手動でイベントとして登録します。',
+    aiBadge: 'AI翻訳',
+    aiTitle: (model: string, date: string) => `英語の原題を ${model} で翻訳（${date}）。誤訳を含む可能性があります。`,
+    original: '原題',
     count: (n: number) => `${n} 件`,
     showing: (shown: number, total: number) => `新しい順に ${shown} 件を表示（全 ${total} 件）`,
     noDate: '公開日 未確認',

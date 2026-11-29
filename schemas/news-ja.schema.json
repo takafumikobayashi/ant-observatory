@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ant-observatory.local/schemas/news-ja.schema.json",
+  "title": "AI translations of collected news titles (ja)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "titleJa",
+          "sourceTitle",
+          "model",
+          "generatedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^anthropic-news-[a-z0-9][a-z0-9-]*$"
+          },
+          "titleJa": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceTitle": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "generatedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          }
+        }
+      }
+    }
+  }
+}

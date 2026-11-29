@@ -1,22 +1,36 @@
 ---
-/** Collected Anthropic news: date, title, link. No body text, no classification. */
-import { news } from '../lib/data';
+/**
+ * Collected Anthropic news: date, title, link. No body text, no classification.
+ * When an AI translation exists, the Japanese title is shown with an "AI翻訳"
+ * label and the English original underneath (the link always opens the original).
+ */
+import { news, newsJa } from '../lib/data';
 import { fmtDate } from '../lib/format';
 import { t } from '../i18n/ja';
 interface Props { limit?: number }
 const { limit = 30 } = Astro.props;
 const N = t.news;
-const shown = news.slice(0, limit);
+const shown = news.slice(0, limit).map((n) => ({ n, ja: newsJa(n) }));
 ---
 {news.length === 0 ? (
   <p class="muted small">{N.empty}</p>
 ) : (
   <>
     <ol class="news">
-      {shown.map((n) => (
+      {shown.map(({ n, ja }) => (
         <li>
           <time datetime={n.publishedAt ?? undefined} class="num muted">{n.publishedAt ? fmtDate(n.publishedAt) : N.noDate}</time>
-          <a href={n.url} target="_blank" rel="noopener noreferrer">{n.title}</a>
+          <div class="title">
+            {ja ? (
+              <>
+                <a href={n.url} target="_blank" rel="noopener noreferrer" lang="ja">{ja.titleJa}</a>
+                <span class="ai" title={N.aiTitle(ja.model, ja.generatedAt.slice(0, 10))}>{N.aiBadge}</span>
+                <span class="orig muted" lang="en"><span class="sr-label">{N.original}: </span>{n.title}</span>
+              </>
+            ) : (
+              <a href={n.url} target="_blank" rel="noopener noreferrer" lang="en">{n.title}</a>
+            )}
+          </div>
         </li>
       ))}
     </ol>
@@ -29,6 +43,9 @@ const shown = news.slice(0, limit);
   .news li:last-child { border-bottom: 0; }
   .news time { font-size: 0.8rem; padding-top: 1px; }
   .news a { overflow-wrap: anywhere; }
+  .ai { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--rule); border-radius: 3px; font-size: 0.68rem; color: var(--muted); vertical-align: 1px; white-space: nowrap; }
+  .orig { display: block; margin-top: 2px; font-size: 0.78rem; overflow-wrap: anywhere; }
+  .sr-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .foot { margin: 10px 0 0; }
   .small { font-size: 0.78rem; }
   @media (max-width: 560px) { .news li { grid-template-columns: 1fr; } }

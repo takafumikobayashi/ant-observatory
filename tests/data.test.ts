@@ -74,4 +74,18 @@ describe('validator catches bad data', () => {
     edit(d3, 'news.json', (j) => (j.items[0].url = 'https://example.com/news/x'));
     expect(validateData(d3).errors.length).toBeGreaterThan(0);
   });
+
+  it('news-ja: unknown id, stale source title and lost numbers are rejected', () => {
+    const d = copyData();
+    edit(d, 'news.json', (j) => (j.items[0].title = 'Claude 4 launches'));
+    const id = JSON.parse(readFileSync(join(d, 'news.json'), 'utf8')).items[0].id;
+    const t = (o: object) => ({ id, titleJa: 'Claude 4を発表', sourceTitle: 'Claude 4 launches', model: 'm', generatedAt: '2026-11-29T00:00:00Z', ...o });
+    edit(d, 'news-ja.json', (j) => (j.items = [t({})]));
+    expect(validateData(d).errors).toEqual([]);
+    edit(d, 'news-ja.json', (j) => (j.items = [t({ titleJa: 'Claudeを発表' }), t({ id: 'anthropic-news-nope' }), t({ sourceTitle: 'Old 4' })]));
+    const e = validateData(d).errors.join('\n');
+    expect(e).toMatch(/numbers differ/);
+    expect(e).toMatch(/not in news.json/);
+    expect(e).toMatch(/different title/);
+  });
 });

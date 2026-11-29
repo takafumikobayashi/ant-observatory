@@ -28,7 +28,7 @@ APIキーなしで全ページを確認できます（分析用の株価デー�
 | `npm test` | テスト（Vitest） |
 | `npm run check` | 型チェック（astro check） |
 | `npm run validate` | `data/` の JSON Schema・整合性検証 |
-| `npm run collect` | データ収集。`--task=prices,npm,pypi,snapshots,news`（既定はすべて）。株価は `.env` でプロバイダ設定（既定は取得しない）。普及指標（npm・PyPI・Homebrew・GitHub）と公式ニュースはキー不要 |
+| `npm run collect` | データ収集。`--task=prices,npm,pypi,snapshots,news,news-ja`（既定はすべて）。株価は `.env` でプロバイダ設定（既定は取得しない）。普及指標（npm・PyPI・Homebrew・GitHub）と公式ニュースはキー不要。ニュースの日本語訳（`news-ja`）は Anthropic の認証情報が必要（なければスキップ） |
 
 ## 株価データの収集（任意・自分のPCでの分析用）
 
@@ -63,7 +63,27 @@ npm run collect -- --task=snapshots  # Homebrew 直近30日インストール数
 npm run collect -- --task=news   # anthropic.com/news の新しい記事のタイトル・公開日・リンクを data/news.json に追加
 ```
 
-RSS がないため sitemap.xml から記事を見つけ、新しい記事のページだけを1秒間隔で取得します。本文は保存しません。Homebrew と GitHub は過去の値を取得できないため、履歴は収集を始めた日（2026-11-29）から積み上がります。`GITHUB_TOKEN` があれば GitHub API のレート制限が緩和されます（なくても動きます）。
+RSS がないため sitemap.xml から記事を見つけ、新しい記事のページだけを1秒間隔で取得します。本文は保存しません。
+
+```bash
+npm run collect -- --task=news-ja   # 未翻訳のタイトルを Claude API（Haiku 5.5）で日本語に翻訳し data/news-ja.json に保存
+```
+
+Anthropic の認証情報が必要です（なければスキップ）。手元では `.env` の `ANTHROPIC_API_KEY` か `ant auth login`、GitHub Actions では **Workload Identity Federation**（API キーを保存しない方式、次節）を使います。英語タイトルだけを送り、訳は数値の一致などを機械検証してから保存します。画面では「AI翻訳」と表示し、原題を併記します。
+
+### GitHub Actions での認証（Workload Identity Federation）
+
+1. Claude Console の **Workload identity** → **Connect workload** → **GitHub Actions** で、発行元・サービスアカウント・ルールを作成する（組織の管理者権限が必要）。
+   - 発行元（Issuer）：`https://token.actions.githubusercontent.com`
+   - ルールの対象は **このリポジトリの main ブランチだけ**にする（subject：`repo:<owner>/ant-observatory:ref:refs/heads/main`）。リポジトリ名だけだとフォークからの PR も通る
+   - audience：`https://api.anthropic.com`
+   - 専用のワークスペースを使い、利用上限を設定しておくと安全
+2. GitHub の **Settings → Secrets and variables → Actions → Variables** に登録する（ID なので Variables。Secrets に `ANTHROPIC_API_KEY` は置かない。置くと API キーが優先される）
+   - `ANTHROPIC_FEDERATION_RULE_ID`（`fdrl_...`、必須）
+   - `ANTHROPIC_ORGANIZATION_ID`（必須）
+   - `ANTHROPIC_SERVICE_ACCOUNT_ID`（`svac_...`、任意）
+   - `ANTHROPIC_WORKSPACE_ID`（`wrkspc_...`、ルールが複数ワークスペースにまたがる場合のみ）
+3. `daily.yml` は `ANTHROPIC_FEDERATION_RULE_ID` があるときだけ、GitHub の OIDC トークンを取得して翻訳ステップを実行する（トークンは約5分で失効するため、翻訳の直前に取得）。取得や翻訳に失敗しても、他のデータのコミットは続く。Homebrew と GitHub は過去の値を取得できないため、履歴は収集を始めた日（2026-11-29）から積み上がります。`GITHUB_TOKEN` があれば GitHub API のレート制限が緩和されます（なくても動きます）。
 
 ## 公開用ビルドと自分用ビルド
 
@@ -79,9 +99,9 @@ RSS がないため sitemap.xml から記事を見つけ、新しい記事のペ
 
 ## 自動実行（GitHub Actions）
 
-- `.github/workflows/daily.yml`：毎日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build:public を実行し、`data/metrics/`・`data/news.json` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし。ただし Homebrew・GitHub の値は毎日1点ずつ増えるため、通常は毎日コミットされます）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
+- `.github/workflows/daily.yml`：毎日 22:47 UTC（米国市場の引け後、日本時間 翌7:47。cron・曜日ともUTC基準）に collect → validate → test → check → build:public を実行し、`data/metrics/`・`data/news.json`・`data/news-ja.json` に実際の変更があるときだけコミットします（新しいデータがない日はファイルが変わらずコミットなし。ただし Homebrew・GitHub の値は毎日1点ずつ増えるため、通常は毎日コミットされます）。株価はコミットせず、Actions のキャッシュで次回に引き継ぎます。
 - `.github/workflows/ci.yml`：push / pull request ごとに validate → test → check → build → build:public。
-- リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。デプロイ関連の設定は次節を参照。
+- リポジトリ設定：Variables `PRICE_PROVIDER`（既定 `none`）、Secrets `ALPHAVANTAGE_API_KEY`（使う場合のみ）。ニュースの日本語訳は Variables の `ANTHROPIC_FEDERATION_RULE_ID` 等（Workload Identity Federation、上記）。未設定ならスキップ。デプロイ関連の設定は次節を参照。
 
 ## 公開（Cloudflare Workers）
 
