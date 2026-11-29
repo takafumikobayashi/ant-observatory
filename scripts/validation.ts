@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { checkTranslation } from '../collectors/translation-check';
 
 export const ROOT = resolve(import.meta.dirname, '..');
 
@@ -30,6 +31,7 @@ export function schemaFor(rel: string): string | null {
   if (rel.startsWith('metrics/')) return 'metrics.schema.json';
   if (rel === 'briefs/index.json') return 'briefs.schema.json';
   if (rel === 'news.json') return 'news.schema.json';
+  if (rel === 'news-ja.json') return 'news-ja.schema.json';
   return null;
 }
 
@@ -137,6 +139,18 @@ export function validateData(dataDir = join(ROOT, 'data')): ValidationReport {
       ids.add(n.id);
       urls.add(n.url);
       if (n.id !== `anthropic-news-${n.url.split('/').pop()}`) errors.push(`news.json: id ${n.id} does not match url ${n.url}`);
+    }
+    // AI translations: must belong to a collected article, match its current
+    // title, and keep every number of the source title.
+    const titles = new Map(items.map((n: any) => [n.id, n.title]));
+    const seen = new Set<string>();
+    for (const t of docs['news-ja.json']?.items ?? []) {
+      if (seen.has(t.id)) errors.push(`news-ja.json: duplicate id ${t.id}`);
+      seen.add(t.id);
+      if (!titles.has(t.id)) errors.push(`news-ja.json: ${t.id} is not in news.json`);
+      else if (titles.get(t.id) !== t.sourceTitle) errors.push(`news-ja.json: ${t.id} was translated from a different title`);
+      const problem = checkTranslation(t.sourceTitle, t.titleJa);
+      if (problem) errors.push(`news-ja.json: ${t.id} ${problem}`);
     }
     const dated = items.map((n: any) => n.publishedAt ?? '');
     if (dated.some((d: string, i: number) => i > 0 && d > dated[i - 1])) errors.push('news.json: items not sorted newest first');

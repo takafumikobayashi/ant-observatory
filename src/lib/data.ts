@@ -11,7 +11,8 @@ import fundamentalsJson from '../../data/metrics/fundamentals.json';
 import shareStructureJson from '../../data/metrics/share-structure.json';
 import briefsJson from '../../data/briefs/index.json';
 import newsJson from '../../data/news.json';
-import type { DailyBrief, NewsFile, NewsItem, Fact, Instrument, MarketEvent, MetricsFile, PriceSeries, SourceRef, Category, EventCategory } from './types';
+import newsJaJson from '../../data/news-ja.json';
+import type { DailyBrief, NewsFile, NewsItem, NewsJaFile, NewsJaItem, Fact, Instrument, MarketEvent, MetricsFile, PriceSeries, SourceRef, Category, EventCategory } from './types';
 import { drawdown, eventReturn, excessReturn, HORIZONS, rebaseComparable, returnFrom, correlationMatrix, volumeAnomalies, summarize, type Point } from './analysis';
 
 import { isPublicBuild, selectPriceModules } from './build-mode';
@@ -29,6 +30,12 @@ export const fundamentals = fundamentalsJson as MetricsFile;
 export const shareStructure = shareStructureJson as MetricsFile;
 /** Collected official news, newest first (title + link only). */
 export const news: NewsItem[] = (newsJson as NewsFile).items;
+/** AI translations of news titles, by news id (only those matching the current title). */
+const newsJaById = new Map((newsJaJson as NewsJaFile).items.map((t) => [t.id, t]));
+export const newsJa = (n: NewsItem): NewsJaItem | undefined => {
+  const t = newsJaById.get(n.id);
+  return t && t.sourceTitle === n.title ? t : undefined;
+};
 export const briefs = (briefsJson.briefs as DailyBrief[]).slice().sort((a, b) => b.date.localeCompare(a.date));
 
 type Listing = Record<string, Fact> & { tradingViewSymbol: string };

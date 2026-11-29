@@ -1,5 +1,5 @@
 /**
- * Entry point: `npm run collect [-- --task=prices,npm,pypi,snapshots,news] [--only=ANT,NVDA] [--strict]`
+ * Entry point: `npm run collect [-- --task=prices,npm,pypi,snapshots,news,news-ja] [--only=ANT,NVDA] [--strict]`
  *
  * Tasks (default: all):
  *   prices  daily prices for data/universe.json via PRICE_PROVIDER → data/prices/<ID>.json
@@ -8,6 +8,8 @@
  *   snapshots Homebrew installs (30d) + GitHub stars, one point per day
  *             (no key; GITHUB_TOKEN optional)                  → data/metrics/technology.json
  *   news      Anthropic official news (sitemap + page metadata) → data/news.json
+ *   news-ja   Japanese titles for news via Claude (AI translation; skipped
+ *             without ANTHROPIC_API_KEY)                      → data/news-ja.json
  *
  * Per-item failures are reported but do not fail the run (data/ is validated
  * afterwards). Pass --strict to exit non-zero on any failure.
@@ -26,6 +28,7 @@ import { collectNpm } from './npm-downloads';
 import { collectPypi } from './pypi-downloads';
 import { collectSnapshots } from './snapshots';
 import { collectAnthropicNews } from './anthropic-news';
+import { translateNews } from './news-translate';
 import type { CollectResult } from './metrics-file';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -46,7 +49,7 @@ export function selectProvider(env: Record<string, string | undefined>): PricePr
   }
 }
 
-const TASKS = ['prices', 'npm', 'pypi', 'snapshots', 'news'] as const;
+const TASKS = ['prices', 'npm', 'pypi', 'snapshots', 'news', 'news-ja'] as const;
 type Task = (typeof TASKS)[number];
 
 export function parseTasks(argv: string[]): Task[] {
@@ -138,6 +141,7 @@ async function main() {
   if (tasks.includes('npm')) failures += await runTask('npm', () => collectNpm(TECHNOLOGY()));
   if (tasks.includes('pypi')) failures += await runTask('pypi', () => collectPypi(TECHNOLOGY()));
   if (tasks.includes('news')) failures += await runTask('news', () => collectAnthropicNews(join(DATA, 'news.json')));
+  if (tasks.includes('news-ja')) failures += await runTask('news-ja', () => translateNews(join(DATA, 'news.json'), join(DATA, 'news-ja.json')));
   if (tasks.includes('snapshots')) failures += await runTask('snapshots', () => collectSnapshots(TECHNOLOGY(), { githubToken: _p.env.GITHUB_TOKEN }));
   console.log(`[collect] done: ${tasks.join(', ')} · ${failures} failure(s)`);
   if (failures && _p.argv.includes('--strict')) _p.exit(1);

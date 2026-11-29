@@ -30,13 +30,16 @@ collectors/            データ収集（外部I/O）— src/ には依存しな
   pypi-downloads.ts    pypistats.org → data/metrics/technology.json（直近180日を取得して蓄積）
   snapshots.ts         Homebrew 直近30日インストール数・GitHub Star 数（取得日ごとに1点）
   anthropic-news.ts    Anthropic 公式ニュース（sitemap.xml＋記事メタ情報）→ data/news.json
-  run.ts               `npm run collect [--task=prices,npm,pypi,snapshots,news]`
+  news-translate.ts    ニュースタイトルの日本語訳（Claude API、Haiku 5.5）→ data/news-ja.json
+  translation-check.ts 訳の機械検証（数値の一致など。検証スクリプトと共用）
+  run.ts               `npm run collect [--task=prices,npm,pypi,snapshots,news,news-ja]`
 data/                  観測データ（唯一の受け渡し層）
   company.json         上場情報（Fact 単位で出典ID付き）
   sources.json         出典レジストリ（ID → URL/公表日/取得日）
   universe.json        比較銘柄・分類・TradingViewシンボル・分析用シンボル
   events.json          イベント（手動で確認・登録）
   news.json            Anthropic 公式ニュース一覧（自動収集。タイトル・公開日・リンクのみ）
+  news-ja.json         ニュースタイトルの AI 翻訳（モデル・生成日時・元の英語タイトル付き。事実とは別ファイル）
   prices/<ID>.json     日次OHLCV（収集後に生成。Git管理外、CIではActionsキャッシュで保持）
   metrics/*.json       Technology / Fundamentals / Share Structure（planned + series）
   briefs/index.json    日次レポート
@@ -62,7 +65,7 @@ docs/                  設計書
 
 GitHub Actions（daily.yml, 毎日 22:47 UTC）
   checkout → npm ci → data/prices をキャッシュから復元 → collect → validate → test → check → build:public
-  → data/prices をキャッシュへ保存 → data/metrics・data/news.json の差分をコミット → dist を成果物として保存（7日）
+  → data/prices をキャッシュへ保存 → data/metrics・data/news.json・data/news-ja.json の差分をコミット → dist を成果物として保存（7日）
   → データに変更があり DEPLOY_ENABLED=true なら、deploy ジョブが main の最新を build:public してデプロイ
 
 GitHub Actions（deploy.yml, main への push・手動）
