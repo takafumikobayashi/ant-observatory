@@ -42,6 +42,12 @@ concurrency:
 
 jobs:
   collect:
+    # main only. The data commit is pushed to main (HEAD:main), so a manual
+    # dispatch from another branch would otherwise promote that branch's
+    # unmerged commits to main (and the deploy job would publish them).
+    # Scheduled runs always use the default branch (main); the Anthropic
+    # federation rule also only accepts main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Job-level permissions replace the workflow-level ones, so contents: write
     # is repeated. id-token: write lets the job request a GitHub OIDC token for
@@ -143,7 +149,8 @@ jobs:
           # main may have moved since checkout (a merged PR, or "Re-run jobs",
           # which reuses the original commit). Rebase the data commit onto the
           # current main; a conflict (both changed the same data lines) fails
-          # the step rather than overwriting anything.
+          # the step rather than overwriting anything. This job only runs on
+          # main (job-level `if`), so HEAD is main plus the data commit.
           if ! git push origin HEAD:main; then
             git pull --rebase origin main
             git push origin HEAD:main
