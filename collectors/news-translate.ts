@@ -107,17 +107,35 @@ export async function translateNews(
 ): Promise<CollectResult[]> {
   const env = opts.env ?? process.env;
   const model = opts.model ?? env.NEWS_TRANSLATE_MODEL ?? DEFAULT_MODEL;
-  const credential = opts.translator ? 'injected' : credentialSource(env, opts.hasProfile);
-  if (!credential) return [{ id: 'news-ja', ok: true, message: 'skipped: no Anthropic credentials (API key, workload identity federation or ant auth login)' }];
-  const translator = opts.translator ?? createAnthropicTranslator(new Anthropic(), model);
   const now = opts.now ?? (() => new Date().toISOString());
 
   const news: NewsFile = JSON.parse(readFileSync(newsPath, 'utf8'));
   const ja: NewsJaFile = JSON.parse(readFileSync(jaPath, 'utf8'));
-  const done = new Map(ja.items.map((i) => [i.id, i]));
-  // New items, and items whose source title no longer matches.
-  const todo = news.items.filter((n) => done.get(n.id)?.sourceTitle !== n.title).slice(0, MAX_PER_RUN);
-  if (!todo.length) return [{ id: 'news-ja', ok: true, message: 'nothing to translate' }];
+
+  // Reconcile first, whatever happens next: keep only translations made from
+  // an article's current title, in news.json order. A stale translation
+  // (title changed, article removed) would fail `npm run validate` and block
+  // the whole daily commit, so it is dropped even when the task is then
+  // skipped or the new translation fails; that article shows its English
+  // title until a translation succeeds.
+  const byId = new Map(ja.items.map((i) => [i.id, i]));
+  const kept = news.items.map((n) => byId.get(n.id)).filter((t, i): t is NewsJaItem => !!t && t.sourceTitle === news.items[i].title);
+  const dropped = ja.items.length - kept.length;
+  const write = (items: NewsJaItem[]) => {
+    const next = stringifyNewsJa({ schemaVersion: 1, items });
+    if (next !== readFileSync(jaPath, 'utf8')) writeFileSync(jaPath, next);
+  };
+  if (dropped) write(kept);
+  const note = dropped ? `; ${dropped} stale translation(s) removed` : '';
+
+  const credential = opts.translator ? 'injected' : credentialSource(env, opts.hasProfile);
+  if (!credential) return [{ id: 'news-ja', ok: true, message: `skipped: no Anthropic credentials (API key, workload identity federation or ant auth login)${note}` }];
+  const done = new Set(kept.map((t) => t.id));
+  // Articles without a translation of their current title.
+  const todo = news.items.filter((n) => !done.has(n.id)).slice(0, MAX_PER_RUN);
+  if (!todo.length) return [{ id: 'news-ja', ok: true, message: `nothing to translate${note}` }];
+  // Created only once credentials are known to exist.
+  const translator = opts.translator ?? createAnthropicTranslator(new Anthropic(), model);
 
   const added: NewsJaItem[] = [];
   const results: CollectResult[] = [];
@@ -131,9 +149,9 @@ export async function translateNews(
       results.push({ id: `news-ja batch ${i / BATCH_SIZE + 1}`, ok: false, message: msg });
       continue;
     }
-    const byId = new Map(out.map((t) => [t.id, t.titleJa]));
+    const outById = new Map(out.map((t) => [t.id, t.titleJa]));
     for (const n of batch) {
-      const titleJa = byId.get(n.id);
+      const titleJa = outById.get(n.id);
       const problem = titleJa === undefined ? 'missing from response' : checkTranslation(n.title, titleJa);
       if (problem) {
         results.push({ id: n.id, ok: false, message: `not stored: ${problem}` });
@@ -144,11 +162,9 @@ export async function translateNews(
   }
 
   if (added.length) {
-    const merged = new Map(ja.items.map((i) => [i.id, i]));
-    for (const a of added) merged.set(a.id, a);
-    // Same order as news.json (newest first); drop entries for removed articles.
-    const items = news.items.map((n) => merged.get(n.id)).filter((x): x is NewsJaItem => !!x);
-    writeFileSync(jaPath, stringifyNewsJa({ schemaVersion: 1, items }));
+    const merged = new Map([...kept, ...added].map((t) => [t.id, t]));
+    // Same order as news.json (newest first).
+    write(news.items.map((n) => merged.get(n.id)).filter((x): x is NewsJaItem => !!x));
   }
-  return [{ id: 'news-ja', ok: true, message: `${todo.length} to translate, ${added.length} stored (${model}, ${credential})` }, ...results];
+  return [{ id: 'news-ja', ok: true, message: `${todo.length} to translate, ${added.length} stored (${model}, ${credential})${note}` }, ...results];
 }

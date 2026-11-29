@@ -91,6 +91,28 @@ describe('translateNews', () => {
     expect(p.read().items.map((i) => [i.sourceTitle, i.titleJa])).toEqual([['New title 2', '訳:New title 2']]);
   });
 
+  it('drops stale translations even when re-translation fails or the task is skipped', async () => {
+    const stale = [{ id: 'anthropic-news-a', titleJa: '古い', sourceTitle: 'Old title', model: 'm', generatedAt: 't' }];
+    const gone = { id: 'anthropic-news-removed', titleJa: '削除済み', sourceTitle: 'Removed', model: 'm', generatedAt: 't' };
+    const ok = { id: 'anthropic-news-b', titleJa: '最新', sourceTitle: 'Latest', model: 'm', generatedAt: 't' };
+    const items = [item('b', 'Latest', '2026-11-02'), item('a', 'New title')];
+
+    const p1 = setup(items, [...stale, gone, ok]);
+    const r1 = await translateNews(p1.news, p1.ja, { translator: async () => { throw new Error('API down'); }, model: 'm' });
+    expect(p1.read().items).toEqual([ok]);
+    expect(r1[0].message).toMatch(/2 stale translation\(s\) removed/);
+
+    const p2 = setup(items, [...stale, ok]);
+    const r2 = await translateNews(p2.news, p2.ja, { env: {}, hasProfile: false });
+    expect(r2[0].message).toMatch(/^skipped: .*1 stale translation\(s\) removed/);
+    expect(p2.read().items).toEqual([ok]);
+
+    // Nothing stale: the file is left byte-identical.
+    const before = readFileSync(p2.ja, 'utf8');
+    await translateNews(p2.news, p2.ja, { env: {}, hasProfile: false });
+    expect(readFileSync(p2.ja, 'utf8')).toBe(before);
+  });
+
   it('reports a failing batch without throwing', async () => {
     const p = setup();
     const r = await translateNews(p.news, p.ja, { translator: async () => { throw new Error('boom'); }, model: 'm' });

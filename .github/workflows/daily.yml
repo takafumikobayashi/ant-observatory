@@ -76,16 +76,18 @@ jobs:
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
           # Only raises the GitHub API rate limit for public repo star counts.
           GITHUB_TOKEN: ${{ github.token }}
-        # news-ja (AI translation) runs in its own step below, right after the
+        # All tasks. news-ja has no Anthropic credentials here, so it only
+        # removes stale translations (which would fail validation) and skips;
+        # the translation itself runs in its own step below, right after the
         # OIDC token is fetched.
-        run: npm run collect -- --task=prices,npm,pypi,news,snapshots
+        run: npm run collect
 
       # Anthropic Workload Identity Federation. Runs only when the repository
       # variable ANTHROPIC_FEDERATION_RULE_ID is set (setup: README). The GitHub
       # OIDC token expires about 5 minutes after it is issued, so it is fetched
       # immediately before the step that uses it.
-      # A failure here must not stop the data commit: the translation is
-      # skipped and retried on the next run.
+      # A failure here must not stop the data commit: the translation step
+      # then reports an authentication failure and retries on the next run.
       - name: Fetch GitHub OIDC token for Anthropic
         id: oidc
         if: vars.ANTHROPIC_FEDERATION_RULE_ID != ''
@@ -98,7 +100,7 @@ jobs:
           test -s "$RUNNER_TEMP/anthropic-oidc.jwt"
 
       - name: Translate news titles (Claude, AI translation)
-        if: vars.ANTHROPIC_FEDERATION_RULE_ID != '' && steps.oidc.outcome == 'success'
+        if: vars.ANTHROPIC_FEDERATION_RULE_ID != ''
         env:
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
