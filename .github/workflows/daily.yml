@@ -63,7 +63,7 @@ jobs:
       - run: npm ci
 
       - name: Restore price data (Actions cache, not committed)
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: data/prices
           key: prices-${{ github.run_id }}
@@ -98,6 +98,11 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
             | jq -r .value > "$RUNNER_TEMP/anthropic-oidc.jwt"
           test -s "$RUNNER_TEMP/anthropic-oidc.jwt"
+          # Log the claims a federation rule matches on (payload only; the
+          # signed token itself is never printed), to diagnose rule mismatches.
+          node -e 'const c = JSON.parse(Buffer.from(require("fs").readFileSync(process.argv[1], "utf8").split(".")[1], "base64url"));
+            const { sub, aud, repository, repository_owner, ref, event_name, job_workflow_ref } = c;
+            console.log(JSON.stringify({ sub, aud, repository, repository_owner, ref, event_name, job_workflow_ref }));' "$RUNNER_TEMP/anthropic-oidc.jwt" || true
 
       - name: Translate news titles (Claude, AI translation)
         if: vars.ANTHROPIC_FEDERATION_RULE_ID != ''
@@ -118,7 +123,7 @@ jobs:
         run: npm run build:public
 
       - name: Save price data
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: data/prices
           key: prices-${{ github.run_id }}
@@ -135,10 +140,17 @@ jobs:
             exit 0
           fi
           git commit -m "data: daily collection $(date -u +%F)"
-          git push
+          # main may have moved since checkout (a merged PR, or "Re-run jobs",
+          # which reuses the original commit). Rebase the data commit onto the
+          # current main; a conflict (both changed the same data lines) fails
+          # the step rather than overwriting anything.
+          if ! git push origin HEAD:main; then
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dist
           path: dist

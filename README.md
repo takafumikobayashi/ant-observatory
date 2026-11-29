@@ -75,14 +75,15 @@ Anthropic の認証情報が必要です（なければスキップ）。手元�
 
 1. Claude Console の **Workload identity** → **Connect workload** → **GitHub Actions** で、発行元・サービスアカウント・ルールを作成する（組織の管理者権限が必要）。
    - 発行元（Issuer）：`https://token.actions.githubusercontent.com`
-   - ルールの対象は **このリポジトリの main ブランチだけ**にする（subject：`repo:<owner>/ant-observatory:ref:refs/heads/main`）。リポジトリ名だけだとフォークからの PR も通る
+   - ルールの対象は **このリポジトリの main ブランチだけ**にする。リポジトリ名だけだとフォークからの PR も通る
+   - subject の形式はリポジトリ設定で異なる。このリポジトリは GitHub の **immutable subject**（所有者・リポジトリの ID 入り）を使っているため、`repo:takafumikobayashi@41223057/ant-observatory@1471618978:ref:refs/heads/main`。確認方法：`gh api repos/<owner>/<repo>/actions/oidc/customization/sub` の `sub_claim_prefix` に `:ref:refs/heads/main` を付けたもの
    - audience：`https://api.anthropic.com`
    - 専用のワークスペースを使い、利用上限を設定しておくと安全
 2. GitHub の **Settings → Secrets and variables → Actions → Variables** に登録する（ID なので Variables。Secrets に `ANTHROPIC_API_KEY` は置かない。置くと API キーが優先される）
    - `ANTHROPIC_FEDERATION_RULE_ID`（`fdrl_...`、必須）
    - `ANTHROPIC_ORGANIZATION_ID`（必須）
    - `ANTHROPIC_SERVICE_ACCOUNT_ID`（`svac_...`、任意）
-   - `ANTHROPIC_WORKSPACE_ID`（`wrkspc_...`、ルールが複数ワークスペースにまたがる場合のみ）
+   - `ANTHROPIC_WORKSPACE_ID`（`wrkspc_...`）。ルールが特定のワークスペースに絞られていない場合は必須（未設定だと認証イベントに `workspace_id_required` が出て 401 になる）
 3. `daily.yml` は `ANTHROPIC_FEDERATION_RULE_ID` があるときだけ、GitHub の OIDC トークンを取得して翻訳ステップを実行する（トークンは約5分で失効するため、翻訳の直前に取得）。取得や翻訳に失敗しても、他のデータのコミットは続く。Homebrew と GitHub は過去の値を取得できないため、履歴は収集を始めた日（2026-11-29）から積み上がります。`GITHUB_TOKEN` があれば GitHub API のレート制限が緩和されます（なくても動きます）。
 
 ## 公開用ビルドと自分用ビルド
