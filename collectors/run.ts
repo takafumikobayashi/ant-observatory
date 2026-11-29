@@ -117,14 +117,28 @@ function report(task: string, results: CollectResult[]): number {
 
 const TECHNOLOGY = () => join(DATA, 'metrics', 'technology.json');
 
+/**
+ * Keyless tasks are independent: an unexpected error in one is reported as a
+ * failure and never stops the others (or the validate/build/commit steps
+ * after `npm run collect` in daily.yml).
+ */
+export async function runTask(task: string, fn: () => Promise<CollectResult[]>): Promise<number> {
+  try {
+    return report(task, await fn());
+  } catch (e) {
+    warn(`${task} failed: ${(e as Error).message}`);
+    return 1;
+  }
+}
+
 async function main() {
   const tasks = parseTasks(_p.argv);
   let failures = 0;
   if (tasks.includes('prices')) failures += await collectPrices();
-  if (tasks.includes('npm')) failures += report('npm', await collectNpm(TECHNOLOGY()));
-  if (tasks.includes('pypi')) failures += report('pypi', await collectPypi(TECHNOLOGY()));
-  if (tasks.includes('news')) failures += report('news', await collectAnthropicNews(join(DATA, 'news.json')));
-  if (tasks.includes('snapshots')) failures += report('snapshots', await collectSnapshots(TECHNOLOGY(), { githubToken: _p.env.GITHUB_TOKEN }));
+  if (tasks.includes('npm')) failures += await runTask('npm', () => collectNpm(TECHNOLOGY()));
+  if (tasks.includes('pypi')) failures += await runTask('pypi', () => collectPypi(TECHNOLOGY()));
+  if (tasks.includes('news')) failures += await runTask('news', () => collectAnthropicNews(join(DATA, 'news.json')));
+  if (tasks.includes('snapshots')) failures += await runTask('snapshots', () => collectSnapshots(TECHNOLOGY(), { githubToken: _p.env.GITHUB_TOKEN }));
   console.log(`[collect] done: ${tasks.join(', ')} · ${failures} failure(s)`);
   if (failures && _p.argv.includes('--strict')) _p.exit(1);
 }

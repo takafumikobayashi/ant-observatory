@@ -88,6 +88,9 @@ describe('collectAnthropicNews', () => {
   it('reports failures without throwing; failed pages are retried next run', async () => {
     const path = setup();
     expect((await collectAnthropicNews(path, { fetchImpl: async () => res('', 503), delayMs: 0 }))[0]).toMatchObject({ ok: false, message: 'sitemap HTTP 503' });
+    // A rejected request (DNS failure, timeout, reset) is reported, not thrown.
+    const rejected = await collectAnthropicNews(path, { fetchImpl: async () => { throw new TypeError('fetch failed'); }, delayMs: 0 });
+    expect(rejected).toEqual([{ id: 'anthropic-news', ok: false, message: 'fetch failed' }]);
     const r = await collectAnthropicNews(path, { fetchImpl: async (u) => (u === SITEMAP_URL ? res(pages[SITEMAP_URL]) : res('', 500)), delayMs: 0 });
     expect(r.filter((x) => !x.ok).map((x) => x.id)).toEqual(['anthropic-news-new-one', 'anthropic-news-known', 'anthropic-news-models']);
     expect(JSON.parse(readFileSync(path, 'utf8')).items).toEqual([]);

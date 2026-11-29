@@ -105,10 +105,12 @@ export async function collectAnthropicNews(
   const file: NewsFile = JSON.parse(readFileSync(path, 'utf8'));
   const known = new Set([...file.items.map((i) => i.url), ...file.nonArticleUrls]);
 
-  const res = await fetchImpl(SITEMAP_URL, { headers });
-  if (!res.ok) return [{ id: 'anthropic-news', ok: false, message: `sitemap HTTP ${res.status}` }];
+  // Network errors (DNS, timeout, reset) are reported, never thrown, so the
+  // other collection tasks in the same run still complete.
   let entries: SitemapEntry[];
   try {
+    const res = await fetchImpl(SITEMAP_URL, { headers });
+    if (!res.ok) throw new ProviderResponseError(`sitemap HTTP ${res.status}`);
     entries = parseSitemap(await res.text());
   } catch (e) {
     return [{ id: 'anthropic-news', ok: false, message: (e as Error).message }];
