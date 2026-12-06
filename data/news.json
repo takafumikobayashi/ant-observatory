@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "items": [
+    { "id": "anthropic-news-joint-statement-cryptography", "source": "anthropic-news", "url": "https://www.anthropic.com/news/joint-statement-cryptography", "title": "Joint statement from Anthropic and OpenAI on recent advances in cryptography", "publishedAt": "2026-12-05", "retrievedAt": "2026-12-06T03:33:25.670Z" },
     { "id": "anthropic-news-joint-statement-post-quantum-cryptography", "source": "anthropic-news", "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography", "title": "Joint statement on transition to post-quantum cryptography", "publishedAt": "2026-12-02", "retrievedAt": "2026-12-03T21:52:40.995Z" },
     { "id": "anthropic-news-ipo-close", "source": "anthropic-news", "url": "https://www.anthropic.com/news/ipo-close", "title": "Anthropic announces closing of initial public offering, including full exercise of underwriters’ option to purchase additional shares, and closing of concurrent private placement", "publishedAt": "2026-11-20", "retrievedAt": "2026-11-29T00:53:38.209Z" },
     { "id": "anthropic-news-anthropic-prices-initial-public-offering", "source": "anthropic-news", "url": "https://www.anthropic.com/news/anthropic-prices-initial-public-offering", "title": "Anthropic prices initial public offering", "publishedAt": "2026-11-18", "retrievedAt": "2026-11-29T00:50:48.146Z" },
