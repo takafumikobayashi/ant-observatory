@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
   "items": [
+    { "id": "anthropic-news-disrupting-deceptive-recruitment-russia", "source": "anthropic-news", "url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia", "title": "Disrupting a deceptive recruitment operation", "publishedAt": "2026-12-15", "retrievedAt": "2026-12-16T09:59:05.803Z" },
+    { "id": "anthropic-news-policy-principles-embedded-evaluators", "source": "anthropic-news", "url": "https://www.anthropic.com/news/policy-principles-embedded-evaluators", "title": "Policy principles for embedding independent evaluators in frontier AI companies", "publishedAt": "2026-12-15", "retrievedAt": "2026-12-16T09:59:06.889Z" },
     { "id": "anthropic-news-risk-report-updates", "source": "anthropic-news", "url": "https://www.anthropic.com/news/risk-report-updates", "title": "Updating the alignment and AI R&D risk assessments from our August Risk Report", "publishedAt": "2026-12-10", "retrievedAt": "2026-12-11T11:49:52.377Z" },
     { "id": "anthropic-news-joint-statement-cryptography", "source": "anthropic-news", "url": "https://www.anthropic.com/news/joint-statement-cryptography", "title": "Joint statement from Anthropic and OpenAI on recent advances in cryptography", "publishedAt": "2026-12-05", "retrievedAt": "2026-12-06T03:33:25.670Z" },
     { "id": "anthropic-news-joint-statement-post-quantum-cryptography", "source": "anthropic-news", "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography", "title": "Joint statement on transition to post-quantum cryptography", "publishedAt": "2026-12-02", "retrievedAt": "2026-12-03T21:52:40.995Z" },
