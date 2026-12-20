@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "items": [
+    { "id": "anthropic-news-expanding-safeguards-ai-research", "source": "anthropic-news", "url": "https://www.anthropic.com/news/expanding-safeguards-ai-research", "title": "Expanding our safeguards on AI research", "publishedAt": "2026-12-18", "retrievedAt": "2026-12-20T01:28:58.725Z" },
     { "id": "anthropic-news-model-hardware-standard-arm", "source": "anthropic-news", "url": "https://www.anthropic.com/news/model-hardware-standard-arm", "title": "Advancing the Model Hardware Standard with Arm", "publishedAt": "2026-12-16", "retrievedAt": "2026-12-17T02:53:14.059Z" },
     { "id": "anthropic-news-disrupting-deceptive-recruitment-russia", "source": "anthropic-news", "url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia", "title": "Disrupting a deceptive recruitment operation", "publishedAt": "2026-12-15", "retrievedAt": "2026-12-16T09:59:05.803Z" },
     { "id": "anthropic-news-policy-principles-embedded-evaluators", "source": "anthropic-news", "url": "https://www.anthropic.com/news/policy-principles-embedded-evaluators", "title": "Policy principles for embedding independent evaluators in frontier AI companies", "publishedAt": "2026-12-15", "retrievedAt": "2026-12-16T09:59:06.889Z" },
