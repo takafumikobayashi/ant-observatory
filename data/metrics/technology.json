@@ -68,8 +68,8 @@
         "source": "npm-downloads-api",
         "sourceName": "npm Registry Downloads API",
         "sourceUrl": "https://api.npmjs.org/downloads/range/last-month/@anthropic-ai/claude-code",
-        "observedAt": "2026-12-30",
-        "retrievedAt": "2027-01-01T03:18:26.605Z",
+        "observedAt": "2026-12-31",
+        "retrievedAt": "2027-01-02T02:56:59.571Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -750,7 +750,8 @@
         { "date": "2026-12-27", "value": 1211779, "valueKind": "measured" },
         { "date": "2026-12-28", "value": 1518675, "valueKind": "measured" },
         { "date": "2026-12-29", "value": 1601814, "valueKind": "measured" },
-        { "date": "2026-12-30", "value": 1574101, "valueKind": "measured" }
+        { "date": "2026-12-30", "value": 1574101, "valueKind": "measured" },
+        { "date": "2026-12-31", "value": 1403699, "valueKind": "measured" }
       ]
     },
     {
@@ -762,8 +763,8 @@
         "source": "npm-downloads-api",
         "sourceName": "npm Registry Downloads API",
         "sourceUrl": "https://api.npmjs.org/downloads/range/last-month/@anthropic-ai/sdk",
-        "observedAt": "2026-12-30",
-        "retrievedAt": "2027-01-01T03:18:27.083Z",
+        "observedAt": "2026-12-31",
+        "retrievedAt": "2027-01-02T02:57:00.119Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -1498,7 +1499,8 @@
         { "date": "2026-12-27", "value": 9114348, "valueKind": "measured" },
         { "date": "2026-12-28", "value": 12717779, "valueKind": "measured" },
         { "date": "2026-12-29", "value": 13227553, "valueKind": "measured" },
-        { "date": "2026-12-30", "value": 12994337, "valueKind": "measured" }
+        { "date": "2026-12-30", "value": 12994337, "valueKind": "measured" },
+        { "date": "2026-12-31", "value": 11189184, "valueKind": "measured" }
       ]
     },
     {
@@ -1510,8 +1512,8 @@
         "source": "npm-downloads-api",
         "sourceName": "npm Registry Downloads API",
         "sourceUrl": "https://api.npmjs.org/downloads/range/last-month/@anthropic-ai/claude-agent-sdk",
-        "observedAt": "2026-12-30",
-        "retrievedAt": "2027-01-01T03:18:26.913Z",
+        "observedAt": "2026-12-31",
+        "retrievedAt": "2027-01-02T02:56:59.696Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -1977,7 +1979,8 @@
         { "date": "2026-12-27", "value": 2518278, "valueKind": "measured" },
         { "date": "2026-12-28", "value": 3439052, "valueKind": "measured" },
         { "date": "2026-12-29", "value": 3569654, "valueKind": "measured" },
-        { "date": "2026-12-30", "value": 3564035, "valueKind": "measured" }
+        { "date": "2026-12-30", "value": 3564035, "valueKind": "measured" },
+        { "date": "2026-12-31", "value": 3053415, "valueKind": "measured" }
       ]
     },
     {
@@ -1989,8 +1992,8 @@
         "source": "pypistats-api",
         "sourceName": "PyPI Stats (pypistats.org)",
         "sourceUrl": "https://pypistats.org/packages/anthropic",
-        "observedAt": "2026-12-31",
-        "retrievedAt": "2027-01-01T03:18:27.335Z",
+        "observedAt": "2027-01-01",
+        "retrievedAt": "2027-01-02T02:57:00.276Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -2211,7 +2214,8 @@
         { "date": "2026-12-28", "value": 7460538, "valueKind": "measured" },
         { "date": "2026-12-29", "value": 7903133, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 7555028, "valueKind": "measured" },
-        { "date": "2026-12-31", "value": 6410344, "valueKind": "measured" }
+        { "date": "2026-12-31", "value": 6410344, "valueKind": "measured" },
+        { "date": "2027-01-01", "value": 5124626, "valueKind": "measured" }
       ]
     },
     {
@@ -2223,8 +2227,8 @@
         "source": "pypistats-api",
         "sourceName": "PyPI Stats (pypistats.org)",
         "sourceUrl": "https://pypistats.org/packages/claude-agent-sdk",
-        "observedAt": "2026-12-31",
-        "retrievedAt": "2027-01-01T03:18:30.371Z",
+        "observedAt": "2027-01-01",
+        "retrievedAt": "2027-01-02T02:57:03.311Z",
         "unit": "downloads/day",
         "frequency": "daily",
         "valueKind": "measured",
@@ -2445,7 +2449,8 @@
         { "date": "2026-12-28", "value": 1204767, "valueKind": "measured" },
         { "date": "2026-12-29", "value": 1272230, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 1369864, "valueKind": "measured" },
-        { "date": "2026-12-31", "value": 1133192, "valueKind": "measured" }
+        { "date": "2026-12-31", "value": 1133192, "valueKind": "measured" },
+        { "date": "2027-01-01", "value": 808253, "valueKind": "measured" }
       ]
     },
     {
@@ -2461,8 +2466,8 @@
         "frequency": "daily",
         "valueKind": "measured",
         "note": "取得日時点の直近30日のインストール件数（Homebrew 公開集計）。アップグレード・再インストールを含み、ユニークユーザー数ではない。",
-        "observedAt": "2027-01-01",
-        "retrievedAt": "2027-01-01T03:18:30.704Z"
+        "observedAt": "2027-01-02",
+        "retrievedAt": "2027-01-02T02:57:03.623Z"
       },
       "points": [
         { "date": "2026-11-29", "value": 131867, "valueKind": "measured" },
@@ -2498,7 +2503,8 @@
         { "date": "2026-12-29", "value": 283703, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 289231, "valueKind": "measured" },
         { "date": "2026-12-31", "value": 290505, "valueKind": "measured" },
-        { "date": "2027-01-01", "value": 276859, "valueKind": "measured" }
+        { "date": "2027-01-01", "value": 276859, "valueKind": "measured" },
+        { "date": "2027-01-02", "value": 263512, "valueKind": "measured" }
       ]
     },
     {
@@ -2514,8 +2520,8 @@
         "frequency": "daily",
         "valueKind": "measured",
         "note": "取得日時点の直近30日のインストール件数（Homebrew 公開集計）。アップグレード・再インストールを含み、ユニークユーザー数ではない。",
-        "observedAt": "2027-01-01",
-        "retrievedAt": "2027-01-01T03:18:30.756Z"
+        "observedAt": "2027-01-02",
+        "retrievedAt": "2027-01-02T02:57:03.676Z"
       },
       "points": [
         { "date": "2026-11-29", "value": 45304, "valueKind": "measured" },
@@ -2551,7 +2557,8 @@
         { "date": "2026-12-29", "value": 111626, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 113984, "valueKind": "measured" },
         { "date": "2026-12-31", "value": 122360, "valueKind": "measured" },
-        { "date": "2027-01-01", "value": 125960, "valueKind": "measured" }
+        { "date": "2027-01-01", "value": 125960, "valueKind": "measured" },
+        { "date": "2027-01-02", "value": 128326, "valueKind": "measured" }
       ]
     },
     {
@@ -2567,8 +2574,8 @@
         "frequency": "daily",
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
-        "observedAt": "2027-01-01",
-        "retrievedAt": "2027-01-01T03:18:31.109Z"
+        "observedAt": "2027-01-02",
+        "retrievedAt": "2027-01-02T02:57:03.993Z"
       },
       "points": [
         { "date": "2026-11-29", "value": 157430, "valueKind": "measured" },
@@ -2604,7 +2611,8 @@
         { "date": "2026-12-29", "value": 160839, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 160934, "valueKind": "measured" },
         { "date": "2026-12-31", "value": 161035, "valueKind": "measured" },
-        { "date": "2027-01-01", "value": 161136, "valueKind": "measured" }
+        { "date": "2027-01-01", "value": 161136, "valueKind": "measured" },
+        { "date": "2027-01-02", "value": 161210, "valueKind": "measured" }
       ]
     },
     {
@@ -2620,8 +2628,8 @@
         "frequency": "daily",
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
-        "observedAt": "2027-01-01",
-        "retrievedAt": "2027-01-01T03:18:31.352Z"
+        "observedAt": "2027-01-02",
+        "retrievedAt": "2027-01-02T02:57:04.275Z"
       },
       "points": [
         { "date": "2026-11-29", "value": 201981, "valueKind": "measured" },
@@ -2657,7 +2665,8 @@
         { "date": "2026-12-29", "value": 213234, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 213551, "valueKind": "measured" },
         { "date": "2026-12-31", "value": 213817, "valueKind": "measured" },
-        { "date": "2027-01-01", "value": 214075, "valueKind": "measured" }
+        { "date": "2027-01-01", "value": 214075, "valueKind": "measured" },
+        { "date": "2027-01-02", "value": 214315, "valueKind": "measured" }
       ]
     },
     {
@@ -2673,8 +2682,8 @@
         "frequency": "daily",
         "valueKind": "measured",
         "note": "取得日時点の Star 数（累計）。",
-        "observedAt": "2027-01-01",
-        "retrievedAt": "2027-01-01T03:18:31.619Z"
+        "observedAt": "2027-01-02",
+        "retrievedAt": "2027-01-02T02:57:04.580Z"
       },
       "points": [
         { "date": "2026-11-29", "value": 10121, "valueKind": "measured" },
@@ -2710,7 +2719,8 @@
         { "date": "2026-12-29", "value": 11300, "valueKind": "measured" },
         { "date": "2026-12-30", "value": 11311, "valueKind": "measured" },
         { "date": "2026-12-31", "value": 11320, "valueKind": "measured" },
-        { "date": "2027-01-01", "value": 11331, "valueKind": "measured" }
+        { "date": "2027-01-01", "value": 11331, "valueKind": "measured" },
+        { "date": "2027-01-02", "value": 11349, "valueKind": "measured" }
       ]
     }
   ]
